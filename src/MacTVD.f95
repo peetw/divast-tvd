@@ -106,7 +106,7 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 		! READ IN OBSERVATION POINTS
 		CALL read_monit( 24, NMONIT, TMONIT, IMONIT, JMONIT )
 
-		IF( nmonit .GE. 0 ) THEN
+		IF( nmonit .NE. 0 ) THEN
 			OPEN(UNIT = 12, FILE='out/'//FILNAM(:N)//'_LST.dat', STATUS = 'UNKNOWN')		!LIST FILE
 		END IF
 
@@ -231,7 +231,7 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 				DT = CRANT * DX / ( 1.0E-10 + UVMAX )
 				IF(DT .LT. DTMIN)  DT = DTMIN
 				IF(DT .GT. DTMAX)  DT = DTMAX
-				write(*,*) "DT: ", DT
+!				write(*,*) "DT: ", DT
 		END IF
 
 		! CURRENT TIME AND TIME STEP LEVEL
@@ -460,7 +460,7 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 		CALL system_clock( MSEC_OUTPUT_START )
 
 		! output data for monitoring points to 'filename'_LST.dat
-		IF( nmonit .GE. 0 ) THEN
+		IF( nmonit .NE. 0 ) THEN
 		IF(TIME .GE. TMONITOR) THEN
 			TMONITOR = TMONITOR + TMONIT
 			TTMP = 0.0          !CHECK TOTAL MASS(VOLUME)
@@ -596,7 +596,7 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 
 
 		! Close monitoring and main output files
-		IF( nmonit .GE. 0 ) THEN
+		IF( nmonit .NE. 0 ) THEN
 			CLOSE(12)
 		END IF
 
