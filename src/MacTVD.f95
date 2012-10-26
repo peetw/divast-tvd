@@ -172,7 +172,7 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 		ALTER = .FALSE.
 		PRESET2 = PRESET * 2.0  !THRESHOLD FOR CHANGING FROM DRY TO WET
 		IF( nmonit .NE. 0 ) THEN
-		    WRITE(12,'(A10,A16,6X,100(5(A2,I3.2,8X),A2,I3.2,11X))') 'TIME(s)','VOLUME(m3)', &
+		    WRITE(12,'(A10,A16,6X,100(5(A2,I3.2,8X),A2,I3.2,11X))') 'TIME (s)','VOLUME (m3)', &
     &                                                               ('H',N,'E',N,'QX',N,'QY',N,'TX',N,'TY',N, N=1,NMONIT)
         END IF
 
@@ -493,7 +493,7 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 			CALL itime(hms)
 			WRITE(*,'(1X,2(I2.2,":"),I2.2,4X,I3.3,A,I3.3,8X,A,I8,4X,A,ES11.3)') hms,numout,' / ',totalout, &
 		&																		'TIME STEP:',NUMTSTEP,'TIME(s):',TIME
-			WRITE(13,'(A,ES11.4,A)') 'title = ', time, ' seconds'
+			WRITE(13,'(A,ES11.4,A)') ' Time: ', time, ' sec'
 			WRITE(13,*)'VARIABLES="X","Y","ZB","E","QX","QY","TXB","TYB"'
 			WRITE(13,1902) TIME/60.0, IMAX, JMAX
 			DO 1960 J = 1, JMAX
@@ -555,7 +555,7 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 
 
 		! Output max elevation data
-		WRITE(13,*) 'title= "MaxElevation" '
+		WRITE(13,*) ' Max water elevation'
 !		WRITE(13,*) 'VARIABLES="X","Y","ZB","E","QX","QY","IWET"'
 		WRITE(13,*) 'VARIABLES="X","Y","H","E","IWET"' !!!
 		WRITE(13,*) 'ZONE T="MaxE",I=',IMAX, 'J=',JMAX, 'F=POINT'
@@ -566,22 +566,22 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 2000	CONTINUE
 
 		! Output max bed shear stress
-		WRITE(13,*) 'title= "MaxBedShearStress"'
+		WRITE(13,*) ' Max bed shear stress'
 		WRITE(13,*) 'VARIABLES="X","Y","H","BS","IWET"'
 		WRITE(13,*) 'ZONE T="MaxTau",I=',IMAX, 'J=',JMAX, 'F=POINT'
 		DO j = 1, jmax
 		DO i = 1, imax
-			WRITE(13,'(4(2X,ES11.4),I4)') (i-1)*dx, (j-1)*dx, h(i,j), taumax(i,j), iwettmp(i,j)
+			WRITE(13,'(3(2X,ES11.4),I4)') (i-1)*dx, (j-1)*dx, taumax(i,j), iwettmp(i,j)
 		END DO
 		END DO
 
 		! Output max velocity data
-		WRITE(13,*) 'title= "MaxVelocity"'
+		WRITE(13,*) ' Max velocity'
         WRITE(13,*) 'VARIABLES="X","Y","H","UV","IWET"'
         WRITE(13,*) 'ZONE T="MaxVel",I=',IMAX, 'J=',JMAX, 'F=POINT'
         DO j = 1, jmax
         DO i = 1, imax
-            WRITE(13,'(4(2X,ES11.4),I4)') (i-1)*dx, (j-1)*dx, h(i,j), uvmax(i,j), iwettmp(i,j)
+            WRITE(13,'(3(2X,ES11.4),I4)') (i-1)*dx, (j-1)*dx, uvmax(i,j), iwettmp(i,j)
         END DO
         END DO
 
