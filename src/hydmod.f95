@@ -1,7 +1,8 @@
 MODULE hydmod
 
-	USE fufv_gugv
 	USE chezy_bed
+	USE turbulence
+	USE fufv_gugv
 	USE vegetation
 
 	IMPLICIT NONE
@@ -20,32 +21,25 @@ CONTAINS
 !					IACT - NEEDED BY TVDX
 !
 ! ------------------------------------------------------------------------------
-	SUBROUTINE HYDMODX( IMAX, JMAX, NFLCHZ, PRESET, DPMIN, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, &
-	&						IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU, &
-	&						vegzone, vegfol, vegrelflg, vegprop, vegdensity )
+	SUBROUTINE HYDMODX( IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, DPMIN, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF, &
+	&					IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
 		IMPLICIT NONE
 
-		INTEGER,INTENT(IN) :: IMAX, JMAX, NFLCHZ
-		REAL(4),INTENT(IN) :: PRESET, DPMIN, PRESES, SSLOPE, DT, DX, ANGLAT, BETA
+		INTEGER,INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
+		REAL(4),INTENT(IN) :: PRESET, DPMIN, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF
 		LOGICAL(1),INTENT(IN) :: IWET(IMAX,JMAX), IALL(IMAX,JMAX)
 		REAL(4),INTENT(IN) :: VARCHZ(IMAX,JMAX), QM(IMAX,JMAX), H(IMAX,JMAX), ETL(IMAX,JMAX)
 		REAL(4),INTENT(INOUT) :: QXL(IMAX,JMAX), QYL(IMAX,JMAX)
 		LOGICAL(1),INTENT(OUT) :: IACT(IMAX,JMAX)
 		REAL(4),INTENT(OUT) :: ETU(IMAX,JMAX), QXU(IMAX,JMAX), QYU(IMAX,JMAX)
 
-		LOGICAL(1), INTENT(IN) :: vegzone(imax,jmax), vegfol(imax,jmax)
-		CHARACTER(LEN=1), INTENT(IN) :: vegrelflg(imax,jmax)
-		REAL, INTENT(IN) :: vegprop(imax,jmax), vegdensity(imax,jmax)
-
 !		LOCAL VARIABLES
 		INTEGER I, IM1, IP1, J
 		REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET
-		REAL(4),ALLOCATABLE :: CHZ(:,:), DP(:,:), FX(:,:), FY(:,:), ETM(:,:), QXM(:,:), QYM(:,:), vegdrag(:,:)
-		ALLOCATE(   CHZ(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX),			&
+		REAL(4),ALLOCATABLE :: CHZ(:,:), EDV(:,:), DP(:,:), FX(:,:), FY(:,:), ETM(:,:), QXM(:,:), QYM(:,:)
+		ALLOCATE(   CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
 	&				ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX)   )
-
-		ALLOCATE( vegdrag(imax,jmax) )
 
 		! =========================================
 		! See pages 40-44 of ENT722 Section 1 notes
@@ -84,11 +78,10 @@ CONTAINS
 		END IF
 1101	CONTINUE
 
-		CALL CHEZY(IMAX, JMAX, PRESET, DP, QXL, QYL, VARCHZ, NFLCHZ, CHZ)  !CALCULATE CHEZY VALUE
-		CALL FUFV(IMAX, JMAX, IACT, QXL, QYL, DP, FX, FY)
+		CALL CHEZY( IMAX, JMAX, PRESET, DP, QXL, QYL, VARCHZ, NFLCHZ, CHZ )  !CALCULATE CHEZY VALUE
+		CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ, EDV ) ! CALCULATE EDDY VISCOSITY
+		CALL FUFV( IMAX, JMAX, IACT, QXL, QYL, DP, FX, FY )
 
-		!  Vegetation drag predicted by Vogel relationship
-!		CALL vogel( imax, jmax, iact, vegzone, vegfol, vegrelflg, vegprop, dp, qxl, vegdrag )
 
 		DO 1110 J = 2, JMAX - 1
 		DO 1110 I = 2, IMAX - 1
@@ -99,11 +92,10 @@ CONTAINS
 !			ACTIVE POINTS
 			IF( IACT(IP1,J) .AND. IACT(IM1,J) )  THEN
 
+                ! Advective acceleration and coriolis force - X direction
 				QXM(I,J) = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J)) + DTCORI*QYL(I,J)
 
-				! Vegetation drag
-!				qxm(i,j) = qxm(i,j) - dt*(dx**2*vegdensity(i,j))*vegdrag(i,j)
-
+                ! Pressure gradient (water slope) - X direction
 				TTMP = ETL(IP1,J) - ETL(I,J)
 
 				IF( (DP(I,J).LT.PRESES .OR. DP(IP1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
@@ -112,6 +104,7 @@ CONTAINS
 					QXM(I,J) = QXM(I,J) - HDTDXG*(DP(I,J)+DP(IP1,J))*TTMP
 				END IF
 
+                ! Bed friction - X direction
 				TTMP = DTG*SQRT(QXL(I,J)**2+QYL(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
 
 				IF(TTMP .LT. 0.3) THEN
@@ -120,11 +113,20 @@ CONTAINS
 					QXM(I,J) = QXM(I,J) / (1.0+TTMP)		!SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
 				END IF
 
+				! Turbulence - X direction
+                QXM(I,J) = QXM(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
+
 			ELSE
 				QXM(I,J) = 0.0
 			END IF
 
+            ! Advective acceleration - Y direction
 			QYM(I,J) = QYL(I,J) - DTDXBETA*(FY(IP1,J)-FY(I,J))
+
+			! Turbulence - Y direction
+			QYM(I,J) = QYM(I,J) + DT/(DX*DX)*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
+
+			! Continuity equation - X direction
 			ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
 		ELSE
 !			INACTIVE POINTS
@@ -169,10 +171,9 @@ CONTAINS
 1116	CONTINUE
 
 		CALL CHEZY(IMAX, JMAX, PRESET, DP, QXM, QYM, VARCHZ, NFLCHZ, CHZ)  !CALCULATE CHEZY VALUE
+		CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ, EDV ) ! CALCULATE EDDY VISCOSITY
 		CALL FUFV(IMAX, JMAX, IACT, QXM, QYM, DP, FX, FY)
 
-		!  Vegetation drag predicted by Vogel relationship
-!		CALL vogel( imax, jmax, iact, vegzone, vegfol, vegrelflg, vegprop, dp, qxm, vegdrag )
 
 		DO 1120 J = 2, JMAX - 1
 		DO 1120 I = 2, IMAX - 1
@@ -183,11 +184,10 @@ CONTAINS
 !			ACTIVE POINTS
 			IF( IACT(IM1,J) .AND. IACT(IP1,J) )  THEN
 
+                ! Advective acceleration and coriolis force - X direction
 				QXU(I,J) = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(IM1,J)) + DTCORI*QYM(I,J)
 
-				! Vegetation drag
-!				qxu(i,j) = qxu(i,j) - dt*(dx**2*vegdensity(i,j))*vegdrag(i,j)
-
+                ! Pressure gradient (water slope) - X direction
 				TTMP = ETM(I,J) - ETM(IM1,J)
 
 				IF( (DP(I,J).LT.PRESES .OR. DP(IM1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
@@ -196,6 +196,7 @@ CONTAINS
 					QXU(I,J) = QXU(I,J) - HDTDXG*(DP(I,J)+DP(IM1,J))*TTMP
 				END IF
 
+                ! Bed friction - X direction
 				TTMP = DTG*SQRT(QXM(I,J)**2+QYM(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
 
 				IF(TTMP .LT. 0.3) THEN
@@ -204,13 +205,24 @@ CONTAINS
 					QXU(I,J) = QXU(I,J) / (1.0+TTMP)
 				END IF
 
+				! Turbulence - X direction
+                QXU(I,J) = QXU(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QXM(I,J)-QXM(IM1,J))
+
 			ELSE
 				QXU(I,J) = 0.0
 			END IF
 
-			QYU(I,J) = QYL(I,J)-DTDXBETA*(FY(I,J)-FY(IM1,J))
-			ETU(I,J) = ETL(I,J)-DTDX*(QXM(I,J)-QXM(IM1,J))+HDT*QM(I,J)
+			! Advective acceleration - Y direction
+            QYU(I,J) = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(IM1,J))
 
+            ! Turbulence - Y direction
+            QYU(I,J) = QYU(I,J) + DT/(DX*DX)*EDV(I,J)*(QXM(I,J)-QXM(IM1,J))
+
+            ! Continuity equation - X direction
+            ETU(I,J) = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
+
+
+            ! Final value = 1/2 * (predictor + corrector)
 			QXU(I,J) = 0.5 * ( QXM(I,J) + QXU(I,J) )
 			QYU(I,J) = 0.5 * ( QYM(I,J) + QYU(I,J) )
 			ETU(I,J) = 0.5 * ( ETM(I,J) + ETU(I,J) )
@@ -224,7 +236,7 @@ CONTAINS
 1120	CONTINUE
 
 
-		DEALLOCATE( CHZ, DP, FX, FY, ETM, QXM, QYM, vegdrag )
+		DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM )
 		RETURN
 		END SUBROUTINE HYDMODX
 
@@ -242,30 +254,25 @@ CONTAINS
 !					IACT - NEEDED BY TVDY
 !
 ! ------------------------------------------------------------------------------
-		SUBROUTINE HYDMODY( IMAX, JMAX, NFLCHZ, PRESET, DPMIN, PRESES, SSLOPE, DT, DX, ANGLAT, BETA,	&
-	&						IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU, &
-	&						vegzone, vegfol, vegrelflg, vegprop, vegdensity )
+		SUBROUTINE HYDMODY( IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, DPMIN, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF, &
+	&						IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 		IMPLICIT NONE
-		INTEGER,INTENT(IN) :: IMAX, JMAX, NFLCHZ
-		REAL(4),INTENT(IN) :: PRESET, DPMIN, PRESES, SSLOPE, DT, DX, ANGLAT, BETA
+		INTEGER,INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
+		REAL(4),INTENT(IN) :: PRESET, DPMIN, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF
 		LOGICAL(1),INTENT(IN) :: IWET(IMAX,JMAX), IALL(IMAX,JMAX)
 		REAL(4),INTENT(IN) :: VARCHZ(IMAX,JMAX), QM(IMAX,JMAX), H(IMAX,JMAX), ETL(IMAX,JMAX)
 		REAL(4),INTENT(INOUT) :: QXL(IMAX,JMAX), QYL(IMAX,JMAX)
 		LOGICAL(1),INTENT(OUT) :: IACT(IMAX,JMAX)
 		REAL(4),INTENT(OUT) :: ETU(IMAX,JMAX), QXU(IMAX,JMAX), QYU(IMAX,JMAX)
 
-		LOGICAL(1), INTENT(IN) :: vegzone(imax,jmax), vegfol(imax,jmax)
-		CHARACTER(LEN=1), INTENT(IN) :: vegrelflg(imax,jmax)
-		REAL, INTENT(IN) :: vegprop(imax,jmax), vegdensity(imax,jmax)
 
 !		LOCAL VARIABLES
 		INTEGER I, J, JM1, JP1
 		REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET
-		REAL(4),ALLOCATABLE :: CHZ(:,:), DP(:,:), FX(:,:), FY(:,:), ETM(:,:), QXM(:,:), QYM(:,:), vegdrag(:,:)
-		ALLOCATE(   CHZ(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX),			&
-	&				ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX)   )
+		REAL(4),ALLOCATABLE :: CHZ(:,:), EDV(:,:), DP(:,:), FX(:,:), FY(:,:), ETM(:,:), QXM(:,:), QYM(:,:)
+		ALLOCATE(   CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
+	&				ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
-		ALLOCATE( vegdrag(imax,jmax) )
 
 		! =========================================
 		! See pages 40-44 of ENT722 Section 1 notes
@@ -305,10 +312,9 @@ CONTAINS
 1201	CONTINUE
 
 		CALL CHEZY(IMAX, JMAX, PRESET, DP, QXL, QYL, VARCHZ, NFLCHZ, CHZ) !CALCULATE CHEZY VALUE
+		CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ, EDV ) ! CALCULATE EDDY VISCOSITY
 		CALL GUGV(IMAX, JMAX, IACT, QXL, QYL, DP, FX, FY)
 
-		!  Vegetation drag predicted by Vogel relationship
-!		CALL vogel( imax, jmax, iact, vegzone, vegfol, vegrelflg, vegprop, dp, qyl, vegdrag )
 
 		DO 1210 J = 2, JMAX - 1
 			JP1 = J + 1
@@ -319,11 +325,10 @@ CONTAINS
 !			ACTIVE POINTS
 			IF( IACT(I,JP1) .AND. IACT(I,JM1) )  THEN
 
+                ! Advective acceleration and coriolis force - Y direction
 				QYM(I,J) = QYL(I,J) - DTDXBETA*(FY(I,JP1)-FY(I,J)) - DTCORI*QXL(I,J)
 
-				! Vegetation drag
-!				qym(i,j) = qym(i,j) - dt*(dx**2*vegdensity(i,j))*vegdrag(i,j)
-
+                ! Pressure gradient (water slope) - Y direction
 				TTMP = ETL(I,JP1)-ETL(I,J)
 
 				IF( (DP(I,J).LT.PRESES .OR. DP(I,JP1).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
@@ -332,6 +337,7 @@ CONTAINS
 					QYM(I,J) = QYM(I,J) - HDTDXG*(DP(I,J)+DP(I,JP1))*TTMP
 				END IF
 
+                ! Bed friction - Y direction
 				TTMP = DTG*SQRT(QXL(I,J)**2+QYL(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
 
 				IF(TTMP .LT. 0.3) THEN
@@ -340,12 +346,21 @@ CONTAINS
 					QYM(I,J) = QYM(I,J) / (1.0+TTMP)
 				END IF
 
+                ! Turbulence - Y direction
+                QYM(I,J) = QYM(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QYL(I,JP1)-QYL(I,J))
+
 			ELSE
 				QYM(I,J) = 0.0
 			END IF
 
-			QXM(I,J) = QXL(I,J) - DTDXBETA*(FX(I,JP1)-FX(I,J))
-			ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)
+			! Advective acceleration - X direction
+            QXM(I,J) = QXL(I,J) - DTDXBETA*(FX(I,JP1)-FX(I,J))
+
+            ! Turbulence - X direction
+            QXM(I,J) = QXM(I,J) + DT/(DX*DX)*EDV(I,J)*(QYL(I,JP1)-QYL(I,J))
+
+            ! Continuity equation - Y direction
+            ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)
 		ELSE
 !			INACTIVE POINTS
 			ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)
@@ -388,10 +403,8 @@ CONTAINS
 1216	CONTINUE
 
 		CALL CHEZY(IMAX, JMAX, PRESET, DP, QXM, QYM, VARCHZ, NFLCHZ, CHZ) !CALCULATE CHEZY VALUE
+		CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ, EDV ) ! CALCULATE EDDY VISCOSITY
 		CALL GUGV(IMAX, JMAX, IACT, QXM, QYM, DP, FX, FY)
-
-		!  Vegetation drag predicted by Vogel relationship
-!		CALL vogel( imax, jmax, iact, vegzone, vegfol, vegrelflg, vegprop, dp, qym, vegdrag )
 
 
 		DO 1220 J = 2, JMAX - 1
@@ -403,11 +416,10 @@ CONTAINS
 !			ACTIVE POINTS
 			IF( IACT(I,JM1) .AND. IACT(I,JP1) )  THEN
 
+                ! Advective acceleration and coriolis force - Y direction
 				QYU(I,J) = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(I,JM1)) - DTCORI*QXM(I,J)
 
-				! Vegetation drag
-!				qyu(i,j) = qyu(i,j) - dt*(dx**2*vegdensity(i,j))*vegdrag(i,j)
-
+                ! Pressure gradient (water slope) - Y direction
 				TTMP = ETM(I,J)-ETM(I,JM1)
 
 				IF( (DP(I,J).LT.PRESES .OR. DP(I,JM1).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
@@ -416,6 +428,7 @@ CONTAINS
 					QYU(I,J) = QYU(I,J) - HDTDXG*(DP(I,J)+DP(I,JM1))*TTMP
 				END IF
 
+                ! Bed friction - Y direction
 				TTMP = DTG*SQRT(QXM(I,J)**2+QYM(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
 
 				IF(TTMP .LT. 0.3) THEN
@@ -424,16 +437,28 @@ CONTAINS
 					QYU(I,J) = QYU(I,J) / (1.0+TTMP)
 				END IF
 
+				! Turbulence - Y direction
+                QYU(I,J) = QYU(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QYM(I,J)-QYM(I,JM1))
+
 			ELSE
 				QYU(I,J) = 0.0
 			END IF
 
-			QXU(I,J) = QXL(I,J)-DTDXBETA*(FX(I,J)-FX(I,JM1))
-			ETU(I,J) = ETL(I,J)-DTDX*(QYM(I,J)-QYM(I,JM1))+HDT*QM(I,J)
+			! Advective acceleration - X direction
+            QXU(I,J) = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(I,JM1))
 
+            ! Turbulence - X direction
+            QXU(I,J) = QXU(I,J) + DT/(DX*DX)*EDV(I,J)*(QYM(I,J)-QYM(I,JM1))
+
+            ! Continuity equation - Y direction
+            ETU(I,J) = ETL(I,J) - DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)
+
+
+            ! Final value = 1/2 * (predictor + corrector)
             QXU(I,J) = 0.5 * ( QXM(I,J) + QXU(I,J) )
-			QYU(I,J) = 0.5 * ( QYM(I,J) + QYU(I,J) )
-			ETU(I,J) = 0.5 * ( ETM(I,J) + ETU(I,J) )
+            QYU(I,J) = 0.5 * ( QYM(I,J) + QYU(I,J) )
+            ETU(I,J) = 0.5 * ( ETM(I,J) + ETU(I,J) )
+
 		ELSE
 !			INACTIVE POINTS
 			ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J)-DTDX*(QYM(I,J)-QYM(I,JM1))+HDT*QM(I,J) )
@@ -443,7 +468,7 @@ CONTAINS
 		END IF
 1220	CONTINUE
 
-		DEALLOCATE( CHZ, DP, FX, FY, ETM, QXM, QYM, vegdrag )
+		DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM )
 		RETURN
 		END SUBROUTINE HYDMODY
 

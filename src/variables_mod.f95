@@ -49,6 +49,7 @@ MODULE variables
         REAL :: dtmax
         REAL :: dtmin
         REAL :: dx
+        REAL :: EDCOEF
         REAL :: et10
         REAL :: et1m
         REAL :: et1t
@@ -203,6 +204,7 @@ MODULE variables
         INTEGER :: net9data
         INTEGER :: nflalt
         INTEGER :: nflchz
+        INTEGER :: NFLEDV
         INTEGER :: nfltvd
         INTEGER :: nmonit
         INTEGER :: nqm9
