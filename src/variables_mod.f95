@@ -248,12 +248,13 @@ MODULE variables
         REAL :: uvmax
         REAL :: varchz
         REAL :: vdata
+        REAL :: velmax
 
 
         LOGICAL(1), ALLOCATABLE :: IWET(:,:), IALL(:,:), IACT(:,:)
-        ALLOCATABLE ::  H(:,:), VARCHZ(:,:), QM(:,:),                   &
-    &                   ETL(:,:), ETU(:,:), ETMAX(:,:),                 &
-    &                   QXL(:,:), QXU(:,:), QYL(:,:), QYU(:,:),         &
+        ALLOCATABLE ::  H(:,:), VARCHZ(:,:), QM(:,:),                       &
+    &                   ETL(:,:), ETU(:,:), ETMAX(:,:),                     &
+    &                   QXL(:,:), QXU(:,:), QYL(:,:), QYU(:,:), UVMAX(:,:), &
     &                   NUMDATA(:), TDATA(:,:), VDATA(:,:), IMONIT(:), JMONIT(:)
 
         ALLOCATABLE ::  IET1MIN(:),IET1MAX(:),JET1MIN(:),JET1MAX(:),ET10(:),ET1M(:),ET1T(:),    &

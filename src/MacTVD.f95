@@ -132,7 +132,7 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 
 
 		! READ IN HEIGHTS BELOW PRESCRIBED DATUM (BED LEVEL), ABOVE DATUM AND DISCHARGES (INITIAL VALUES)
-		CALL read_initial( 26, IMAX, JMAX, H, ETU, QXU, QYU, VARCHZ, QM, ETMAX )
+		CALL read_initial( 26, IMAX, JMAX, H, ETU, QXU, QYU, VARCHZ, QM, ETMAX, UVMAX )
 
 		! Convert Manning's n to roughness height, ks
 !		IF( nflchz .EQ. 3 .OR. nflchz .EQ. 4 ) THEN
@@ -171,8 +171,10 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 		totalout = TIMESM/TPRINT + 1
 		ALTER = .FALSE.
 		PRESET2 = PRESET * 2.0  !THRESHOLD FOR CHANGING FROM DRY TO WET
-		WRITE(12,'(A10,A16,6X,100(5(A2,I3.2,8X),A2,I3.2,11X))') 'TIME(s)','VOLUME(m3)', &
-		&                                                       ('H',N,'E',N,'QX',N,'QY',N,'TX',N,'TY',N, N=1,NMONIT)
+		IF( nmonit .NE. 0 ) THEN
+		    WRITE(12,'(A10,A16,6X,100(5(A2,I3.2,8X),A2,I3.2,11X))') 'TIME(s)','VOLUME(m3)', &
+    &                                                               ('H',N,'E',N,'QX',N,'QY',N,'TX',N,'TY',N, N=1,NMONIT)
+        END IF
 
 		! timing variables
 		MSEC_MISC = 0
@@ -219,16 +221,16 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 		IF( (DTMAX-DTMIN) .LT. 0.00001 ) THEN
 			DT = DTMIN
 		ELSE
-			UVMAX = 0.0
+			VELMAX = 0.0
 			DO 1050 J = 1, JMAX
 			DO 1050 I = 1, IMAX
 				IF( IACT(I,J) ) THEN
 					TTMP = H(I,J) + ETU(I,J)
 					TTMP = SQRT(9.81*TTMP) + SQRT(QXU(I,J)**2+QYU(I,J)**2)/TTMP
-					IF(TTMP .GT. UVMAX)  UVMAX = TTMP
+					IF(TTMP .GT. VELMAX)  VELMAX = TTMP
 				END IF
 1050			CONTINUE
-				DT = CRANT * DX / ( 1.0E-10 + UVMAX )
+				DT = CRANT * DX / ( 1.0E-10 + VELMAX )
 				IF(DT .LT. DTMIN)  DT = DTMIN
 				IF(DT .GT. DTMAX)  DT = DTMAX
 !				write(*,*) "DT: ", DT
@@ -452,6 +454,11 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 1990	DO 1920 J = 1, JMAX
 		DO 1920 I = 1, IMAX
 			IF( ETU(I,J).GT.ETMAX(I,J) )  ETMAX(I,J) = ETU(I,J)
+
+			IF( IACT(I,J) ) THEN
+			    VELMAX = sqrt(QXU(I,J)*QXU(I,J) + QYU(I,J)*QYU(I,J)) / (H(I,J)+ETU(I,J))
+                IF( VELMAX .GT. UVMAX(I,J) ) UVMAX(I,J) = VELMAX
+            END IF
 1920	CONTINUE
 
 		! calculate bed shear stresses
@@ -484,7 +491,7 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 			TOUTPUT = TOUTPUT + TPRINT
 			numout = numout + 1
 			CALL itime(hms)
-			WRITE(*,'(1X,2(I2.2,":"),I2.2,4X,I2.2,A,I2.2,8X,A,I8,4X,A,ES11.3)') hms,numout,' / ',totalout, &
+			WRITE(*,'(1X,2(I2.2,":"),I2.2,4X,I3.3,A,I3.3,8X,A,I8,4X,A,ES11.3)') hms,numout,' / ',totalout, &
 		&																		'TIME STEP:',NUMTSTEP,'TIME(s):',TIME
 			WRITE(13,'(A,ES11.4,A)') 'title = ', time, ' seconds'
 			WRITE(13,*)'VARIABLES="X","Y","ZB","E","QX","QY","TXB","TYB"'
@@ -550,7 +557,7 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 		! Output max elevation data
 		WRITE(13,*) 'title= "MaxElevation" '
 !		WRITE(13,*) 'VARIABLES="X","Y","ZB","E","QX","QY","IWET"'
-		WRITE(13,*) 'VARIABLES="X","Y","ZB","E","IWET"' !!!
+		WRITE(13,*) 'VARIABLES="X","Y","H","E","IWET"' !!!
 		WRITE(13,*) 'ZONE T="MaxE",I=',IMAX, 'J=',JMAX, 'F=POINT'
 		DO 2000 J = 1, JMAX
 		DO 2000 I = 1, IMAX
@@ -567,6 +574,16 @@ PROGRAM MACTVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 			WRITE(13,'(4(2X,ES11.4),I4)') (i-1)*dx, (j-1)*dx, h(i,j), taumax(i,j), iwettmp(i,j)
 		END DO
 		END DO
+
+		! Output max velocity data
+		WRITE(13,*) 'title= "MaxVelocity"'
+        WRITE(13,*) 'VARIABLES="X","Y","H","UV","IWET"'
+        WRITE(13,*) 'ZONE T="MaxVel",I=',IMAX, 'J=',JMAX, 'F=POINT'
+        DO j = 1, jmax
+        DO i = 1, imax
+            WRITE(13,'(4(2X,ES11.4),I4)') (i-1)*dx, (j-1)*dx, h(i,j), uvmax(i,j), iwettmp(i,j)
+        END DO
+        END DO
 
 		CALL system_clock( MSEC_OUTPUT_STOP )
 		MSEC_OUTPUT = MSEC_OUTPUT + (MSEC_OUTPUT_STOP - MSEC_OUTPUT_START)
