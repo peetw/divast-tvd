@@ -1,0 +1,17 @@
+.depend
+.project
+.cproject
+.settings
+*.bak
+*.dat
+*.log
+*.tmp
+MacTVD
+bak/
+debug/
+examples/
+inp/
+mod/
+obj/
+out/
+src/bak/
