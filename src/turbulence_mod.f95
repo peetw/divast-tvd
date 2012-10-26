@@ -25,9 +25,9 @@ CONTAINS
 
         ! Calculate eddy viscosity
         IF( NFLEDV .EQ. 1 ) THEN
-            ! CONSTANT EDDY VISCOSITY
+            ! DEPTH AVERAGED EDDY VISCOSITY
             ! See Fischer 1979 p.107 (Mixing and dispersion in inland and coastal waters)
-            ! he recommends edcoef = 0.15 from lab, but 1.0 is more applicable to DIVAST type scenarios in real world
+            ! He recommends edcoef = 0.15 from lab, but 1.0 is more applicable to DIVAST type scenarios in real world
             DO J = 2, JMAX-1
             DO I = 2, IMAX-1
                 IF( IACT(I,J) ) THEN
