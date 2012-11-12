@@ -1,7 +1,15 @@
 # Main directories
-SRCDIR = src
-OBJDIR = obj
-MODDIR = mod
+TOP = $(CURDIR)
+SRCDIR = $(TOP)/src
+OBJDIR = $(TOP)/obj
+MODDIR = $(TOP)/mod
+BINDIR = $(TOP)/bin
+
+# Directories to create if not already existant
+MKDIR = $(OBJDIR) $(MODDIR) $(BINDIR)
+
+# Binary file
+BIN = $(BINDIR)/MacTVD
 
 # Module object files
 FMOD_SRC = $(wildcard $(SRCDIR)/*_mod.f95)
@@ -15,20 +23,15 @@ F_OBJ = $(patsubst %.f95,%.o,$(subst $(SRCDIR),$(OBJDIR),$(F_SRC)))
 COMPILER = gfortran
 COMP_OPT = -c -O3 -J $(MODDIR)
 
-# Binary file
-BIN = MacTVD
 
 # LINK
-all: $(OBJDIR) $(MODDIR) $(FMOD_OBJ) $(F_OBJ)
+all: $(MKDIR) $(FMOD_OBJ) $(F_OBJ)
 	@rm -f $(BIN)
 	$(COMPILER) $(OBJDIR)/*.o -o $(BIN)
 	@echo "\n**** Compiled on: "`date`" ****"
 	
 # CREATE DIRS
-$(OBJDIR):
-	mkdir -p $@
-
-$(MODDIR):
+$(MKDIR):
 	mkdir -p $@
 	
 # COMPILE
@@ -37,6 +40,6 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.f95
 	
 # Clean project
 clean:
-	rm -f $(BIN)
+	rm -f $(BINDIR)/*
 	rm -f $(MODDIR)/*
 	rm -f $(OBJDIR)/*
