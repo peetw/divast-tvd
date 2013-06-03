@@ -6,12 +6,12 @@
 *.dat
 *.log
 *.tmp
-MacTVD
 bak/
+bin/
 debug/
+doc/
 examples/
 inp/
 mod/
 obj/
 out/
-src/bak/
