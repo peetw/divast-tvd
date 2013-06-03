@@ -28,52 +28,57 @@ CONTAINS
 
 		IF(NFLCHZ .EQ. 1) THEN
 !			CONSTANT VALUE
-			DO 100 J = 2, JMAX - 1
-			DO 100 I = 2, IMAX - 1
-				IF( DP(I,J) .GT. PRESET )  CHZ(I, J) = VARCHZ(I,J)		! C has units m^(1/2)/s
-100			CONTINUE
+			DO J = 2, JMAX - 1
+			DO I = 2, IMAX - 1
+				IF( DP(I,J) .GT. PRESET ) THEN
+					CHZ(I, J) = VARCHZ(I,J)		! C has units m^(1/2)/s
+				END IF
+			END DO
+			END DO
 		ELSE IF(NFLCHZ .EQ. 2) THEN
 !			MANNING FORMULA
-			DO 200 J = 2, JMAX - 1
-			DO 200 I = 2, IMAX - 1
-				IF( DP(I,J) .GT. PRESET )  CHZ(I, J) = DP(I,J)**0.166667 / VARCHZ(I,J)	! VARCHZ = Manning's n, typical range: 0.015 < n < 0.15
-200			CONTINUE
+			DO J = 2, JMAX - 1
+			DO I = 2, IMAX - 1
+				IF( DP(I,J) .GT. PRESET ) THEN
+					CHZ(I, J) = DP(I,J)**0.166667 / VARCHZ(I,J)	! VARCHZ = Manning's n
+				END IF
+			END DO
+			END DO
 		ELSE IF(NFLCHZ .EQ. 3) THEN
 !			COLEBROOK-WHITE FORMULA (transitional flow, i.e. Re ~ 2000-4000)
-			DO 300 J = 2, JMAX - 1
-			DO 300 I = 2, IMAX - 1
-			IF( DP(I,J) .GT. PRESET ) THEN
-				! Re = U*L/v = U*Dh/v = (U*4A/P)/v = (U*4*dx*DP/dx)/v = 4q/v
-				RE = 4.0 * SQRT(QX(I,J)*QX(I,J)+QY(I,J)*QY(I,J)) / 1.30E-6
-				IF(RE .LT. 500.0)  RE = 500.0
+			DO J = 2, JMAX - 1
+			DO I = 2, IMAX - 1
+				IF( DP(I,J) .GT. PRESET ) THEN
+					! Re = U*L/v = U*Dh/v = (U*4A/P)/v = (U*4*dx*DP/dx)/v = 4q/v
+					RE = 4.0 * SQRT(QX(I,J)*QX(I,J)+QY(I,J)*QY(I,J)) / 1.30E-6
+					IF(RE .LT. 500.0) THEN
+						RE = 500.0
+					END IF
 
-				TTMP = VARCHZ(I,J) / (12.0*DP(I,J))		! VARCHZ = k = roughness height
-				CHZ(I,J) = -18.0 * LOG10(TTMP)			! C = -18*log10(k/12DP)
+					TTMP = VARCHZ(I,J) / (12.0*DP(I,J))		! VARCHZ = k = roughness height
+					CHZ(I,J) = -18.0 * LOG10(TTMP)			! C = -18*log10(k/12DP)
 
-350				CHZOLD = CHZ(I,J)
-				CHZ(I,J) = -18.0 * LOG10(TTMP + 5.0/(RE*18.0)*CHZOLD)	! C = -18*log10(k/12DP + 5/18Re * C)
-				IF( ABS(CHZ(I,J)-CHZOLD) .GT. 0.5 )   GOTO 350
-			END IF
-300			CONTINUE
-		else if(nflchz .eq. 4 ) then
-			! colebrook-white formula (fully rough flow i.e. Re >> 1000 ) see section 2.9 of DIVAST user man
-			do j = 2, jmax - 1
-			do i = 2, imax - 1
-				if( dp(i,j) .gt. preset ) then												! varchz = k = roughness height
+	350				CHZOLD = CHZ(I,J)
+					CHZ(I,J) = -18.0*LOG10(TTMP+5.0/(RE*18.0)*CHZOLD)	! C=-18*log10(k/12DP+ 5/18Re*C)
+					IF( ABS(CHZ(I,J)-CHZOLD) .GT. 0.5 ) THEN
+						GOTO 350
+					END IF
+				END IF
+			END DO
+			END DO
+		! NOTE: Chezy is always greater when using NFL4 vs NFL3
+		ELSE IF(NFLCHZ .EQ. 4 ) THEN
+			! colebrook-white formula (fully rough flow i.e. Re >> 1000, section 2.9 DIVAST user man
+			DO J = 2, JMAX - 1
+			DO I = 2, IMAX - 1
+				IF( DP(I,J) .GT. PRESET ) THEN	! varchz = k = roughness height
 					chz(i,j) = -18.0 * log10( varchz(i,j) / ( 12.0*dp(i,j) ) )	! C = -18*log10(k/12DP)
 					! IMPORTANT: DP > k/12 otherwise C will be negative (applies to NFL3 as well)
-				end if
-			end do
-			end do
+				END IF
+			END DO
+			END DO
 		END IF
-
-		! NOTE: Chezy is always greater when using NFL4 vs NFL3
-
-		RETURN
-
-	END SUBROUTINE chezy
-
-
+	END SUBROUTINE CHEZY
 
 
 	! Calculate bed shear stress in N/m^2
@@ -105,7 +110,6 @@ CONTAINS
 		! Clculate chezy
 		CALL chezy( imax, jmax, preset, dp, qx, qy, varchz, nflchz, chz )
 
-
 		! Calculate bed shear stress (see ENT722 notes section 1, page 44)
 		DO j = 2, jmax-1
 		DO i = 2, imax-1
@@ -131,9 +135,7 @@ CONTAINS
 		END DO
 
 		DEALLOCATE( chz, dp )
-
 	END SUBROUTINE bed_shear
-
 
 
 	! Convert from Manning's n to equivalent roughness height, ks
@@ -165,10 +167,7 @@ CONTAINS
 			varchz(i,j) = ( 21.1*varchz(i,j) )**6
 		END DO
 		END DO
-
 	END SUBROUTINE convert_nk_strickler
-
-
 
 
 	! Convert from Manning's n to equivalent roughness height, ks
@@ -191,7 +190,6 @@ CONTAINS
 		! i.e. not applicable in shallow water with small relative roughness like floodplains
 		! Also note, ks and grain sizes are sometimes interchanged in the literature (D50=median grain size f.ex.)
 
-
 		! Relative roughness approach, i.e. roughness varies with depth
 		! Reference: Keulegan, G., "Laws of turbulent flow in open channels",
 		!			 Research Paper 1151, National Bureau of Standards, Vol. 21 No. 6 (1938)
@@ -203,7 +201,6 @@ CONTAINS
 			ks(i,j) = 12.0*dp(i,j) / tmp
 		END DO
 		END DO
-
 	END SUBROUTINE convert_nk_keulegan
 
 END MODULE chezy_bed
