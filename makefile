@@ -24,7 +24,7 @@ DOXYSRC = .doxyfile
 # Compiler options
 FC = gfortran
 FFLAGS := -c -std=f2003 -J $(MODDIR) -Wall -Warray-temporaries \
-			-fall-intrinsics -ffpe-trap=invalid,zero,overflow -fimplicit-none
+			-ffpe-trap=invalid,zero,overflow -fimplicit-none
 
 # Linker options
 LDFLAGS =

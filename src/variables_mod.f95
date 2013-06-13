@@ -148,7 +148,7 @@ MODULE variables
     INTEGER :: numdata
     INTEGER :: numdatam
     INTEGER :: numtstep
-    INTEGER :: numout, totalout, hms(3)
+    INTEGER :: numout, totalout, timevals(8)
     REAL :: preses
     REAL :: preset
     REAL :: preset2

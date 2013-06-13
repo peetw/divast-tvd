@@ -32,8 +32,6 @@ CONTAINS
             IF( ierr .NE. 0 ) THEN
                 WRITE(*,*) filename,' DOES NOT EXIST!'
                 STOP
-            ELSE IF( i .EQ. 1 ) THEN
-                CALL System('cp '//filename//' out/'//file)
             END IF
         END DO
 

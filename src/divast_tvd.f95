@@ -34,8 +34,8 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         CALL SYSTEM_CLOCK( MSEC_START )
 
         ! Get input filename from command line
-        IF( iargc() .EQ. 1 ) THEN
-            CALL getarg(1, filnam)
+        IF( COMMAND_ARGUMENT_COUNT() .EQ. 1 ) THEN
+            CALL GET_COMMAND_ARGUMENT(1, filnam)
         ELSE
             WRITE (*,*) 'SYNTAX: ./PROGRAM_NAME <INPUT_FILENAME>'
             STOP
@@ -392,8 +392,8 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         IF(TIME .GE. TOUTPUT) THEN
             TOUTPUT = TOUTPUT + TPRINT
             numout = numout + 1
-            CALL itime(hms)
-            WRITE(*,'(1X,2(I2.2,":"),I2.2,4X,I3.3,A,I3.3,8X,A,I8,4X,A,ES11.3)') hms,numout,' / ',totalout, &
+            CALL DATE_AND_TIME(VALUES=timevals)
+            WRITE(*,'(1X,2(I2.2,":"),I2.2,4X,I3.3,A,I3.3,8X,A,I8,4X,A,ES11.3)') (timevals(N),N=5,7),numout,' / ',totalout, &
     &               'TIME STEP:',NUMTSTEP,'TIME(s):',TIME
             WRITE(13,'(A,ES11.4,A)') ' Time: ', time, ' sec'
             WRITE(13,*)'VARIABLES="X","Y","ZB","E","QX","QY","TXB","TYB"'
