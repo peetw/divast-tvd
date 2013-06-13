@@ -28,8 +28,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         USE tvd             ! TVD step
         USE output          ! Timing output formatting
 
-        USE debug           ! Debugging
-
         IMPLICIT NONE
 
 
@@ -184,9 +182,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         MSEC_RESETY = 0
         MSEC_HYDMODY = 0
         MSEC_TVDY = 0
-
-        ! remove previous debug results
-        CALL system("rm -f debug/*");
 
         ! allocate and initialize bed shear stress arrays
         ALLOCATE( taux(imax,jmax), tauy(imax,jmax), taumax(imax,jmax) )
@@ -346,8 +341,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         IF(NFLTVD .NE. 0) THEN
             CALL TVDX(IMAX, JMAX, IACT, H, ETL, QXL, QYL, DT/DX)
 
-!           CALL DEBUG_CODE( IMAX, JMAX, DX, NUMTSTEP, TIME, ETL, QXL, QYL, ETU, QXU, QYU )
-
             DO 1130 J = 2, JMAX - 1
             DO 1130 I = 2, IMAX - 1
                 IP1 = I + 1
@@ -358,8 +351,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
                 END IF
 1130        CONTINUE
         END IF
-
-!       CALL DEBUG_CODE( IMAX, JMAX, DX, NUMTSTEP, TIME, ETL, QXL, QYL, ETU, QXU, QYU )
 
         CALL system_clock( MSEC_TVDX_STOP )
         MSEC_TVDX = MSEC_TVDX + (MSEC_TVDX_STOP - MSEC_TVDX_START)
