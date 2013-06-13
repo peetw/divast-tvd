@@ -26,10 +26,12 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         USE vegetation      ! Vegetative drag
         USE hydmod          ! Main hydrodynamics
         USE tvd             ! TVD step
-        USE output          ! Timing output formatting
 
         IMPLICIT NONE
 
+
+        ! Begin timing
+        CALL SYSTEM_CLOCK( MSEC_START )
 
         ! Get input filename from command line
         IF( iargc() .EQ. 1 ) THEN
@@ -54,19 +56,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 ! ------------------------------------------------------------------------------
 !     READ IN COMPUTATIONAL PARAMETERS
 ! ------------------------------------------------------------------------------
-
-        ! OPEN TIMING LOG FILE
-        OPEN(20, FILE = 'out/'//FILNAM(:N)//'_TIMING.dat')
-        CALL FDATE(DAYTIME)
-        WRITE(20,'(A)') '*******************************************************************'
-        WRITE(20,'(1X,A,A)') 'START DATE AND TIME: ', DAYTIME
-        WRITE(20,'(A//)') '*******************************************************************'
-
-        CALL system_clock( MSEC_START )
-
-        !start timing input file reading
-        CALL system_clock( MSEC_INPUT_START )
-
 
         ! READ IN CONTROL PARAMETERS
         CALL read_params(   21, IMAX,JMAX,NFLTVD,NFLALT,NFLCHZ,NFLEDV, &
@@ -130,30 +119,12 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         ! READ IN HEIGHTS BELOW PRESCRIBED DATUM (BED LEVEL), ABOVE DATUM AND DISCHARGES (INITIAL VALUES)
         CALL read_initial( 26, IMAX, JMAX, H, ETU, QXU, QYU, VARCHZ, QM, ETMAX, UVMAX )
 
-        ! Convert Manning's n to roughness height, ks
-!       IF( nflchz .EQ. 3 .OR. nflchz .EQ. 4 ) THEN
-!           CALL convert_nk_strickler( imax, jmax, varchz )
-!
-!           ! IMPORTANT: To ensure that C >= 0, the minimum depth must be greater than k/12
-!           ! To ensure that C >= 1, the minimum depth must be greater than (k/12)*10^(1/18)
-!           preset = max(preset,(maxval(varchz)*10**0.055556)/12.0)
-!           write(*,*) 'Preset: ', preset
-!       END IF
-
 
         ! READ IN VEGETATION ZONES AND PROPERTIES
         CALL read_trees( 27, imax, jmax, vegzone, vegfol, vegrelflg, vegdensity, vegprop )
 
 
         WRITE(*,'(1X,A,/)') 'COMPLETED READING INPUT FILES'
-
-
-        !stop timing input file reading and write to file
-        CALL system_clock( MSEC_INPUT_STOP )
-        MSEC_INPUT = (MSEC_INPUT_STOP - MSEC_INPUT_START)
-
-        CALL OUTPUT_TIMING( 'READING INPUT:', MSEC_INPUT, CTOUT )
-        WRITE(20,'(A///)') TRIM(ADJUSTL(CTOUT))
 
 
         ! TIME - PRESENT TIME; TOUTPUT - NEXT TIME TO OUTPUT; TMONITOR - NEXT TIME TO MONITOR.
@@ -172,17 +143,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
     &                                                               ('H',N,'E',N,'QX',N,'QY',N,'TX',N,'TY',N, N=1,NMONIT)
         END IF
 
-        ! timing variables
-        MSEC_MISC = 0
-        MSEC_HYDBNDX = 0
-        MSEC_RESETX = 0
-        MSEC_HYDMODX = 0
-        MSEC_TVDX = 0
-        MSEC_HYDBNDY = 0
-        MSEC_RESETY = 0
-        MSEC_HYDMODY = 0
-        MSEC_TVDY = 0
-
         ! allocate and initialize bed shear stress arrays
         ALLOCATE( taux(imax,jmax), tauy(imax,jmax), taumax(imax,jmax) )
         taux = 0.0
@@ -195,8 +155,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 !
 ! ==============================================================================
         DO 1000 WHILE (TIME .LT. TIMESM)
-
-        CALL system_clock( MSEC_MISC_START )
 
         ! LABEL ALL THE ACTIVE CELLS (OR FIRST DRYING JUDGEMENT)
         DO 1020 J = 1, JMAX
@@ -271,10 +229,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
             END IF
 1080    CONTINUE
 
-        CALL system_clock( MSEC_MISC_STOP )
-        MSEC_MISC = MSEC_MISC + (MSEC_MISC_STOP - MSEC_MISC_START)
-
-
         ! ALTERNATE THE OPERATORS
         IF( NFLALT.NE.0 )  ALTER = .NOT. ALTER
         IF( ALTER )  GOTO 1290
@@ -284,9 +238,7 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 !       OUTPUT: ETU, QXU, QYU - AT THE NEW VALUE
 ! ------------------------------------------------------------------------------
 !       INTRODUCE B.C.
-1190    CALL system_clock( MSEC_HYDBNDX_START )
-
-        CALL HYDBND(IMAX, JMAX, TIME, DX, PRESET, H, ETU, QXU, QYU, QM,             &
+1190    CALL HYDBND(IMAX, JMAX, TIME, DX, PRESET, H, ETU, QXU, QYU, QM,             &
     &               NET1,IET1MIN,IET1MAX,JET1MIN,JET1MAX,ET10,ET1M,ET1T,            &
     &               NET2,IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF,           &
     &               NET3,IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF,           &
@@ -305,13 +257,8 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
     &               NCUL,IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2,CULLOSS,CULAREA,           &
     &               NDATASET,NUMDATAM,NUMDATA,TDATA,VDATA)
 
-        CALL system_clock( MSEC_HYDBNDX_STOP )
-        MSEC_HYDBNDX = MSEC_HYDBNDX + (MSEC_HYDBNDX_STOP - MSEC_HYDBNDX_START)
-
 
         ! RESET VARAIBLES (ETU,QXU,QYU ARE INITIAL VALUES IF IALL=T, IWET=F AND HYDBND DOES NOT CHANGE THEM)
-        CALL system_clock( MSEC_RESETX_START )
-
         DO 1100 J = 1, JMAX
         DO 1100 I = 1, IMAX
             IF( IALL(I,J) ) THEN
@@ -321,23 +268,13 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
             END IF
 1100    CONTINUE
 
-        CALL system_clock( MSEC_RESETX_STOP )
-        MSEC_RESETX = MSEC_RESETX + (MSEC_RESETX_STOP - MSEC_RESETX_START)
-
 
         ! STANDARD MACCORMACK SCHEME IN X DIRECTION
-        CALL system_clock( MSEC_HYDMODX_START )
-
         CALL HYDMODX(   IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF, &
     &                   IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
-        CALL system_clock( MSEC_HYDMODX_STOP )
-        MSEC_HYDMODX = MSEC_HYDMODX + (MSEC_HYDMODX_STOP - MSEC_HYDMODX_START)
-
 
         ! TVD STEP IN X DIRECTION
-        CALL system_clock( MSEC_TVDX_START )
-
         IF(NFLTVD .NE. 0) THEN
             CALL TVDX(IMAX, JMAX, IACT, H, ETL, QXL, QYL, DT/DX)
 
@@ -352,9 +289,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 1130        CONTINUE
         END IF
 
-        CALL system_clock( MSEC_TVDX_STOP )
-        MSEC_TVDX = MSEC_TVDX + (MSEC_TVDX_STOP - MSEC_TVDX_START)
-
 
         IF( ALTER )  GOTO 1990
 ! ------------------------------------------------------------------------------
@@ -363,9 +297,7 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 !       OUTPUT: ETU, QXU, QYU - OF THE NEW VALUE
 ! ------------------------------------------------------------------------------
 !       INTRODUCE B.C.
-1290    CALL system_clock( MSEC_HYDBNDY_START )
-
-        CALL HYDBND(IMAX, JMAX, TIME, DX, PRESET, H, ETU, QXU, QYU, QM,             &
+1290    CALL HYDBND(IMAX, JMAX, TIME, DX, PRESET, H, ETU, QXU, QYU, QM,             &
     &               NET1,IET1MIN,IET1MAX,JET1MIN,JET1MAX,ET10,ET1M,ET1T,            &
     &               NET2,IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF,           &
     &               NET3,IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF,           &
@@ -384,13 +316,8 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
     &               NCUL,IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2,CULLOSS,CULAREA,           &
     &               NDATASET,NUMDATAM,NUMDATA,TDATA,VDATA)
 
-        CALL system_clock( MSEC_HYDBNDY_STOP )
-        MSEC_HYDBNDY = MSEC_HYDBNDY + (MSEC_HYDBNDY_STOP - MSEC_HYDBNDY_START)
-
 
         ! RESET VARIABLES (ETU,QXU,QYU ARE INITIAL VALUES IF IALL=T, IWET=F AND HYDBND DOES NOT CHANGE THEM)
-        CALL system_clock( MSEC_RESETY_START )
-
         DO 1200 J = 1, JMAX
         DO 1200 I = 1, IMAX
             IF( IALL(I,J) ) THEN
@@ -400,23 +327,13 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
             END IF
 1200    CONTINUE
 
-        CALL system_clock( MSEC_RESETY_STOP )
-        MSEC_RESETY = MSEC_RESETY + (MSEC_RESETY_STOP - MSEC_RESETY_START)
-
 
         ! STANDARD MACCORMACK SCHEME IN Y DIRECTION
-        CALL system_clock( MSEC_HYDMODY_START )
-
         CALL HYDMODY(   IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF, &
     &                   IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
-        CALL system_clock( MSEC_HYDMODY_STOP )
-        MSEC_HYDMODY = MSEC_HYDMODY + (MSEC_HYDMODY_STOP - MSEC_HYDMODY_START)
-
 
         ! TVD STEP IN Y DIRECTION
-        CALL system_clock( MSEC_TVDY_START )
-
         IF(NFLTVD .NE. 0) THEN
             CALL TVDY(IMAX, JMAX, IACT, H, ETL, QXL, QYL, DT/DX)
             DO 1230 J = 2, JMAX - 1
@@ -429,9 +346,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
                 END IF
 1230        CONTINUE
         END IF
-
-        CALL system_clock( MSEC_TVDY_STOP )
-        MSEC_TVDY = MSEC_TVDY + (MSEC_TVDY_STOP - MSEC_TVDY_START)
 
 
         IF( ALTER )  GOTO 1190
@@ -453,7 +367,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         ! calculate bed shear stresses
         CALL bed_shear( imax, jmax, nflchz, preset, h, etu, qxu, qyu, varchz, taux, tauy, taumax ) !!!
 
-        CALL system_clock( MSEC_OUTPUT_START )
 
         ! output data for monitoring points to 'filename'_LST.dat
         IF( nmonit .NE. 0 ) THEN
@@ -493,55 +406,12 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 1960        CONTINUE
 1902        FORMAT(1X,'ZONE T="', ES11.4,' MIN",I=', I7,',J=', I7,',F=POINT')
         END IF
-
-        CALL system_clock( MSEC_OUTPUT_STOP)
-        MSEC_OUTPUT = MSEC_OUTPUT + (MSEC_OUTPUT_STOP - MSEC_OUTPUT_START)
-
 ! ==============================================================================
 !
 !       END OF TIME MARCHING
 !
 ! ==============================================================================
 1000    CONTINUE
-
-        CALL system_clock( MSEC_STOP )
-        MSEC_MAIN = (MSEC_STOP - MSEC_START)
-
-
-        CALL system_clock( MSEC_OUTPUT_START )
-
-        MSEC_CALCS = MSEC_MAIN - MSEC_INPUT - MSEC_OUTPUT
-
-        CALL OUTPUT_TIMING( 'HYDRO CALCS:', MSEC_CALCS, CTOUT )
-        WRITE(20,'(A//)') TRIM(ADJUSTL(CTOUT))
-
-        CALL OUTPUT_TIMING( 'MISC:', MSEC_MISC, CTOUT )
-        WRITE(20,'(A//)') TRIM(ADJUSTL(CTOUT))
-
-        CALL OUTPUT_TIMING( 'HYDBNDX:', MSEC_HYDBNDX, CTOUT )
-        WRITE(20,'(A/)') TRIM(ADJUSTL(CTOUT))
-
-        CALL OUTPUT_TIMING( 'RESETX:', MSEC_RESETX, CTOUT )
-        WRITE(20,'(A/)') TRIM(ADJUSTL(CTOUT))
-
-        CALL OUTPUT_TIMING( 'HYDMODX:', MSEC_HYDMODX, CTOUT )
-        WRITE(20,'(A/)') TRIM(ADJUSTL(CTOUT))
-
-        CALL OUTPUT_TIMING( 'TVDX:', MSEC_TVDX, CTOUT )
-        WRITE(20,'(A//)') TRIM(ADJUSTL(CTOUT))
-
-
-        CALL OUTPUT_TIMING( 'HYDBNDY:', MSEC_HYDBNDY, CTOUT )
-        WRITE(20,'(A/)') TRIM(ADJUSTL(CTOUT))
-
-        CALL OUTPUT_TIMING( 'RESETY:', MSEC_RESETY, CTOUT )
-        WRITE(20,'(A/)') TRIM(ADJUSTL(CTOUT))
-
-        CALL OUTPUT_TIMING( 'HYDMODY:', MSEC_HYDMODY, CTOUT )
-        WRITE(20,'(A/)') TRIM(ADJUSTL(CTOUT))
-
-        CALL OUTPUT_TIMING( 'TVDY:', MSEC_TVDY, CTOUT )
-        WRITE(20,'(A///)') TRIM(ADJUSTL(CTOUT))
 
 
         ! Output max elevation data
@@ -575,33 +445,6 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         END DO
         END DO
 
-        CALL system_clock( MSEC_OUTPUT_STOP )
-        MSEC_OUTPUT = MSEC_OUTPUT + (MSEC_OUTPUT_STOP - MSEC_OUTPUT_START)
-
-        CALL OUTPUT_TIMING( 'WRITING OUTPUT:', MSEC_OUTPUT, CTOUT )
-        WRITE(20,'(A///)') TRIM(ADJUSTL(CTOUT))
-
-
-        MSEC_TOTAL = MSEC_MAIN + (MSEC_OUTPUT_STOP - MSEC_OUTPUT_START)
-
-        CALL OUTPUT_TIMING( 'TOTAL TIME:', MSEC_TOTAL, CTOUT )
-        WRITE(20,'(A///)') TRIM(ADJUSTL(CTOUT))
-
-
-        CALL FDATE(DAYTIME)
-        WRITE(20,'(A)') '*******************************************************************'
-        WRITE(20,'(1X,A,A)') 'FINISH DATE AND TIME: ', DAYTIME
-        WRITE(20,'(A)') '*******************************************************************'
-        CLOSE(20)
-
-
-        ITOTAL = MSEC_TOTAL
-        IHOUR = ITOTAL / (3600*1000)
-        IMINUTE = (ITOTAL - 3600*1000*IHOUR) / (60*1000)
-        ISEC = (ITOTAL - 3600*1000*IHOUR - 60*1000*IMINUTE) / 1000
-        WRITE(*,'(//A,I3,A,I2,A,I2,A//)') ' MODELLING COMPLETED - TIME TAKEN: ', IHOUR, ' (h) ', IMINUTE, ' (m) ', ISEC, ' (s)'
-
-
         ! Close monitoring and main output files
         IF( nmonit .NE. 0 ) THEN
             CLOSE(12)
@@ -609,17 +452,12 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 
         CLOSE(13)
 
-
-        ! Write completion date to Dropbox
-!       N = LEN_TRIM(FILNAM)
-!
-!       OPEN(UNIT = 99, FILE = '/home/peet/Programs/Dropbox/mactvd-record.dat', ACCESS = 'APPEND')
-!       WRITE(99,'(A)') '*******************************************************************'
-!       WRITE(99,'(1X,A/)') 'Uni main: '//FILNAM(:N)
-!       WRITE(99,'(1X,A,A)') 'FINISH DATE AND TIME: ', DAYTIME
-!       WRITE(99,'(A//)') '*******************************************************************'
-!       CLOSE(99)
-
-        STOP
+		! Output timing info
+        CALL SYSTEM_CLOCK( MSEC_STOP )
+        ITOTAL = MSEC_STOP - MSEC_START
+        IHOUR = ITOTAL / (3600*1000)
+        IMINUTE = (ITOTAL - 3600*1000*IHOUR) / (60*1000)
+        ISEC = (ITOTAL - 3600*1000*IHOUR - 60*1000*IMINUTE) / 1000
+        WRITE(*,'(//A,I3,A,I2,A,I2,A//)') ' MODELLING COMPLETED - TIME TAKEN: ', IHOUR, ' (h) ', IMINUTE, ' (m) ', ISEC, ' (s)'
 
 END PROGRAM DIVAST_TVD
