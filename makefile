@@ -37,6 +37,7 @@ all: $(MKDIR) $(BIN)
 
 # DEBUG TARGET
 debug: FFLAGS += -g -pg
+debug: LDFLAGS += -pg
 debug: $(MKDIR) $(BIN)
 
 # DOXYGEN TARGET
