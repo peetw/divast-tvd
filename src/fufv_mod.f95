@@ -21,8 +21,8 @@ CONTAINS
         INTEGER I, J
         REAL(4) U
 
-        DO 100 J = 2, JMAX-1
-        DO 100 I = 1, IMAX
+        DO J = 2, JMAX-1
+        DO I = 1, IMAX
             IF( ACT(I,J) ) THEN
                 U = QX(I, J) / DP(I, J)
                 FX(I,J) = QX(I,J)*U
@@ -31,7 +31,8 @@ CONTAINS
                 FX(I,J) = 0.0
                 FY(I,J) = 0.0
             END IF
-100     CONTINUE
+        END DO
+        END DO
 
         RETURN
 
@@ -55,8 +56,8 @@ CONTAINS
         INTEGER I, J
         REAL(4) V
 
-        DO 100 J = 1, JMAX
-        DO 100 I = 2, IMAX-1
+        DO J = 1, JMAX
+        DO I = 2, IMAX-1
             IF( ACT(I,J) )  THEN
                 V = QY(I, J) / DP(I, J)
                 FX(I,J) = QX(I,J)*V
@@ -65,7 +66,8 @@ CONTAINS
                 FX(I,J) = 0.0
                 FY(I,J) = 0.0
             END IF
-100     CONTINUE
+        END DO
+        END DO
 
         RETURN
 

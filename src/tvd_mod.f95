@@ -25,19 +25,20 @@ CONTAINS
         ALLOCATE(DETM1(IMAX,JMAX),DQXM1(IMAX,JMAX),DQYM1(IMAX,JMAX),GPLUS(IMAX,JMAX),GMINUS(IMAX,JMAX))
 
 !       LOCAL INCREMENTS OF THE UNKNOWN VARIABLES
-        DO 100 J = 2, JMAX - 1
-        DO 100 I = 2, IMAX
+        DO J = 2, JMAX - 1
+        DO I = 2, IMAX
             IM1 = I - 1
             IF( ACT(I,J) .AND. ACT(IM1,J) )  THEN
                 DETM1(I, J) = ET(I, J) - ET(IM1, J)
                 DQXM1(I, J) = QX(I, J) - QX(IM1, J)
                 DQYM1(I, J) = QY(I, J) - QY(IM1, J)
             END IF
-100     CONTINUE
+        END DO
+        END DO
 
 !       THE SUCCESSIVE GRADIENT RATIO AND G
-        DO 200 J = 2, JMAX - 1
-        DO 200 I = 1, IMAX
+        DO J = 2, JMAX - 1
+        DO I = 1, IMAX
             IP1 = I + 1
             IM1 = I - 1
             IF( ACT(I,J) ) THEN
@@ -70,11 +71,12 @@ CONTAINS
                 GPLUS(I,J) = TTMP * ( 1.0 - MAX( 0.0, MIN(2.0*RPLUS,1.0) ) )
                 GMINUS(I,J) = TTMP * ( 1.0 - MAX( 0.0, MIN(2.0*RMINUS,1.0) ) )
             END IF
-200     CONTINUE
+        END DO
+        END DO
 
 !       EXTRA DIFFUSION FLUX
-        DO 400 J = 2, JMAX-1
-        DO 400 I = 2, IMAX
+        DO J = 2, JMAX-1
+        DO I = 2, IMAX
             IM1 = I - 1
             IF( ACT(IM1,J) .AND. ACT(I,J) )  THEN
                 TTMP = GPLUS(IM1,J) + GMINUS(I,J)
@@ -86,7 +88,8 @@ CONTAINS
                 QX(I,J) = 0.0
                 QY(I,J) = 0.0
             END IF
-400     CONTINUE
+        END DO
+        END DO
 
         DEALLOCATE( DETM1, DQXM1, DQYM1, GPLUS, GMINUS )
 
@@ -118,68 +121,71 @@ CONTAINS
         ALLOCATE(DETM1(IMAX,JMAX),DQXM1(IMAX,JMAX),DQYM1(IMAX,JMAX),GPLUS(IMAX,JMAX),GMINUS(IMAX,JMAX))
 
 !       LOCAL INCREMENTS OF THE UNKNOWN VARIABLES
-        DO 100 J = 2, JMAX
+        DO J = 2, JMAX
             JM1 = J - 1
-        DO 100 I = 2, IMAX - 1
-        IF( ACT(I,J) .AND. ACT(I,JM1) )  THEN
-            DETM1(I, J) = ET(I, J) - ET(I, JM1)
-            DQXM1(I, J) = QX(I, J) - QX(I, JM1)
-            DQYM1(I, J) = QY(I, J) - QY(I, JM1)
-        END IF
-100     CONTINUE
+            DO I = 2, IMAX - 1
+                IF( ACT(I,J) .AND. ACT(I,JM1) )  THEN
+                    DETM1(I, J) = ET(I, J) - ET(I, JM1)
+                    DQXM1(I, J) = QX(I, J) - QX(I, JM1)
+                    DQYM1(I, J) = QY(I, J) - QY(I, JM1)
+                END IF
+            END DO
+        END DO
 
 !       THE SUCCESSIVE GRADIENT RATIO AND G
-        DO 200 J = 1, JMAX
+        DO J = 1, JMAX
             JP1 = J + 1
             JM1 = J - 1
-        DO 200 I = 2, IMAX - 1
-        IF( ACT(I,J) ) THEN
-            IF( (J.EQ.1) .OR. (J.EQ.JMAX) ) THEN
-                RPLUS = 1.0
-                RMINUS = 1.0
-            ELSE IF( ACT(I,JM1) .AND. ACT(I,JP1) )  THEN
-                TTMP = DETM1(I,J)*DETM1(I,JP1) + DQXM1(I,J)*DQXM1(I,JP1) + DQYM1(I,J)*DQYM1(I,JP1)
-                IF( J .EQ. 2 )  THEN
-                    RMINUS = 1.0        !FORCE ZERO FLUX AT THE FIRST CELL INTERFACE
-                ELSE
-                    RMINUS = TTMP / ( 1.0E-15 + DETM1(I,J)**2 + DQXM1(I,J)**2 + DQYM1(I,J)**2 )
+            DO I = 2, IMAX - 1
+                IF( ACT(I,J) ) THEN
+                    IF( (J.EQ.1) .OR. (J.EQ.JMAX) ) THEN
+                        RPLUS = 1.0
+                        RMINUS = 1.0
+                    ELSE IF( ACT(I,JM1) .AND. ACT(I,JP1) )  THEN
+                        TTMP = DETM1(I,J)*DETM1(I,JP1) + DQXM1(I,J)*DQXM1(I,JP1) + DQYM1(I,J)*DQYM1(I,JP1)
+                        IF( J .EQ. 2 )  THEN
+                            RMINUS = 1.0        !FORCE ZERO FLUX AT THE FIRST CELL INTERFACE
+                        ELSE
+                            RMINUS = TTMP / ( 1.0E-15 + DETM1(I,J)**2 + DQXM1(I,J)**2 + DQYM1(I,J)**2 )
+                        END IF
+                        IF( J .EQ. JMAX-1 )  THEN
+                            RPLUS = 1.0         !FORCE ZERO FLUX AT THE LAST CELL INTERFACE
+                        ELSE
+                            RPLUS = TTMP / ( 1.0E-15 + DETM1(I,JP1)**2 + DQXM1(I,JP1)**2 + DQYM1(I,JP1)**2 )
+                        END IF
+                    ELSE
+                        RPLUS = 1.0
+                        RMINUS = 1.0
+                    END IF
+                    DP = H(I,J) + ET(I,J)
+                    CR = DTDX * ( ABS(QY(I,J)/DP) + SQRT(9.81*DP) )
+                    IF(CR .LT. 0.5) THEN
+                        TTMP = 0.5 * CR * (1.0-CR)
+                    ELSE
+                        TTMP = 0.125
+                    END IF
+                    GPLUS(I,J) = TTMP * ( 1.0 - MAX( 0.0, MIN(2.0*RPLUS,1.0) ) )
+                    GMINUS(I,J) = TTMP * ( 1.0 - MAX( 0.0, MIN(2.0*RMINUS,1.0) ) )
                 END IF
-                IF( J .EQ. JMAX-1 )  THEN
-                    RPLUS = 1.0         !FORCE ZERO FLUX AT THE LAST CELL INTERFACE
-                ELSE
-                    RPLUS = TTMP / ( 1.0E-15 + DETM1(I,JP1)**2 + DQXM1(I,JP1)**2 + DQYM1(I,JP1)**2 )
-                END IF
-            ELSE
-                RPLUS = 1.0
-                RMINUS = 1.0
-            END IF
-            DP = H(I,J) + ET(I,J)
-            CR = DTDX * ( ABS(QY(I,J)/DP) + SQRT(9.81*DP) )
-            IF(CR .LT. 0.5) THEN
-                TTMP = 0.5 * CR * (1.0-CR)
-            ELSE
-                TTMP = 0.125
-            END IF
-            GPLUS(I,J) = TTMP * ( 1.0 - MAX( 0.0, MIN(2.0*RPLUS,1.0) ) )
-            GMINUS(I,J) = TTMP * ( 1.0 - MAX( 0.0, MIN(2.0*RMINUS,1.0) ) )
-        END IF
-200     CONTINUE
+            END DO
+        END DO
 
 !       EXTRA DIFFUSION FLUX
-        DO 400 J = 2, JMAX
+        DO J = 2, JMAX
             JM1 = J - 1
-        DO 400 I = 2, IMAX - 1
-        IF( ACT(I,JM1) .AND. ACT(I,J) ) THEN
-            TTMP = GPLUS(I,JM1) + GMINUS(I,J)
-            ET(I,J) = TTMP * DETM1(I,J)
-            QX(I,J) = TTMP * DQXM1(I,J)
-            QY(I,J) = TTMP * DQYM1(I,J)
-        ELSE
-            ET(I,J) = 0.0
-            QX(I,J) = 0.0
-            QY(I,J) = 0.0
-        END IF
-400     CONTINUE
+            DO I = 2, IMAX - 1
+                IF( ACT(I,JM1) .AND. ACT(I,J) ) THEN
+                    TTMP = GPLUS(I,JM1) + GMINUS(I,J)
+                    ET(I,J) = TTMP * DETM1(I,J)
+                    QX(I,J) = TTMP * DQXM1(I,J)
+                    QY(I,J) = TTMP * DQYM1(I,J)
+                ELSE
+                    ET(I,J) = 0.0
+                    QX(I,J) = 0.0
+                    QY(I,J) = 0.0
+                END IF
+            END DO
+        END DO
 
         DEALLOCATE( DETM1, DQXM1, DQYM1, GPLUS, GMINUS )
 

@@ -47,7 +47,9 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         ! OPEN FILES FOR OUTPUT
         N = LEN_TRIM(FILNAM)
         IF(N .GT. 4) THEN
-            IF(FILNAM((N-3):(N-3)).EQ.'.')   N = N - 4
+            IF(FILNAM((N-3):(N-3)).EQ.'.') THEN
+				N = N - 4
+			END IF
         END IF
 
         OPEN(UNIT = 13, FILE='out/'//FILNAM(:N)//'_UVE.dat', ACCESS='SEQUENTIAL')       !MAIN OUTPUT FILE
@@ -58,9 +60,9 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 ! ------------------------------------------------------------------------------
 
         ! READ IN CONTROL PARAMETERS
-        CALL read_params(   21, IMAX,JMAX,NFLTVD,NFLALT,NFLCHZ,NFLEDV, &
-        &                   PRESET,PRESES,SSLOPE,TIMESM,TPRINT, &
-        &                   DTMIN,DTMAX,CRANT,DX,ANGLAT,BETA,EDCOEF )
+        CALL read_params( 21, IMAX,JMAX,NFLTVD,NFLALT,NFLCHZ,NFLEDV, &
+    &                     PRESET,PRESES,SSLOPE,TIMESM,TPRINT, &
+    &                     DTMIN,DTMAX,CRANT,DX,ANGLAT,BETA,EDCOEF )
 
 
         ! READ IN TIME SERIES DATA, E.G. TIDAL CURVE
@@ -92,7 +94,7 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         CALL read_monit( 24, NMONIT, TMONIT, IMONIT, JMONIT )
 
         IF( nmonit .NE. 0 ) THEN
-            OPEN(UNIT = 12, FILE='out/'//FILNAM(:N)//'_LST.dat', STATUS = 'UNKNOWN')        !LIST FILE
+            OPEN(UNIT = 12, FILE='out/'//FILNAM(:N)//'_LST.dat', STATUS = 'UNKNOWN')
         END IF
 
 
@@ -102,8 +104,8 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 
         ! DETERMINE IALL(:,:), WHICH INCLUDES BOTH INNER DOMAIN AND BOUNDARY
         ALLOCATE( IALL(IMAX,JMAX) )
-        DO 200 J = 1, JMAX
-        DO 200 I = 1, IMAX
+        DO J = 1, JMAX
+        DO I = 1, IMAX
             IM1 = MAX( 1, I-1 )
             IP1 = MIN( IMAX, I+1 )
             JM1 = MAX( 1, J-1 )
@@ -113,7 +115,8 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
             ELSE
                 IALL(I, J) = .FALSE.
             END IF
-200     CONTINUE
+        END DO
+        END DO
 
 
         ! READ IN HEIGHTS BELOW PRESCRIBED DATUM (BED LEVEL), ABOVE DATUM AND DISCHARGES (INITIAL VALUES)
@@ -140,7 +143,7 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         PRESET2 = PRESET * 2.0  !THRESHOLD FOR CHANGING FROM DRY TO WET
         IF( nmonit .NE. 0 ) THEN
             WRITE(12,'(A10,A16,6X,100(5(A2,I3.2,8X),A2,I3.2,11X))') 'TIME (s)','VOLUME (m3)', &
-    &                                                               ('H',N,'E',N,'QX',N,'QY',N,'TX',N,'TY',N, N=1,NMONIT)
+    &                 ('H',N,'E',N,'QX',N,'QY',N,'TX',N,'TY',N, N=1,NMONIT)
         END IF
 
         ! allocate and initialize bed shear stress arrays
@@ -157,8 +160,8 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         DO 1000 WHILE (TIME .LT. TIMESM)
 
         ! LABEL ALL THE ACTIVE CELLS (OR FIRST DRYING JUDGEMENT)
-        DO 1020 J = 1, JMAX
-        DO 1020 I = 1, IMAX
+        DO J = 1, JMAX
+        DO I = 1, IMAX
             IF( IALL(I,J) ) THEN
                 IF( (H(I,J)+ETU(I,J)) .GT. PRESET ) THEN
                     IACT(I, J) = .TRUE.
@@ -166,25 +169,32 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
                     IACT(I, J) = .FALSE.
                 END IF
             END IF
-1020    CONTINUE
+        END DO
+        END DO
 
         ! DETERMINE TIME STEP (DEPTHS ON ACTIVE CELLS SHOULD BE POSITIVE)
         IF( (DTMAX-DTMIN) .LT. 0.00001 ) THEN
             DT = DTMIN
         ELSE
             VELMAX = 0.0
-            DO 1050 J = 1, JMAX
-            DO 1050 I = 1, IMAX
+            DO J = 1, JMAX
+            DO I = 1, IMAX
                 IF( IACT(I,J) ) THEN
                     TTMP = H(I,J) + ETU(I,J)
                     TTMP = SQRT(9.81*TTMP) + SQRT(QXU(I,J)**2+QYU(I,J)**2)/TTMP
-                    IF(TTMP .GT. VELMAX)  VELMAX = TTMP
+                    IF(TTMP .GT. VELMAX) THEN
+                        VELMAX = TTMP
+                    END IF
                 END IF
-1050            CONTINUE
+            END DO
+            END DO
                 DT = CRANT * DX / ( 1.0E-10 + VELMAX )
-                IF(DT .LT. DTMIN)  DT = DTMIN
-                IF(DT .GT. DTMAX)  DT = DTMAX
-!               write(*,*) "DT: ", DT
+                IF(DT .LT. DTMIN) THEN
+                    DT = DTMIN
+                END IF
+                IF(DT .GT. DTMAX) THEN
+                    DT = DTMAX
+                END IF
         END IF
 
         ! CURRENT TIME AND TIME STEP LEVEL
@@ -192,8 +202,8 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         TIME = TIME + DT
 
         ! WETTING JUDGEMENT
-        DO 1080 J = 2, JMAX-1
-        DO 1080 I = 2, IMAX-1
+        DO J = 2, JMAX-1
+        DO I = 2, IMAX-1
             IM1 = I - 1
             IP1 = I + 1
             IF( IWET(I,J) .AND. (.NOT.IACT(I,J)) )  THEN
@@ -227,142 +237,161 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
                     ETU(ITMP,JTMP) = ETU(ITMP,JTMP) - PRESET
                 END IF
             END IF
-1080    CONTINUE
+        END DO
+        END DO
 
         ! ALTERNATE THE OPERATORS
-        IF( NFLALT.NE.0 )  ALTER = .NOT. ALTER
-        IF( ALTER )  GOTO 1290
+        IF( NFLALT.NE.0 ) THEN
+            ALTER = .NOT. ALTER
+        END IF
+
+        IF( ALTER ) THEN
+            GOTO 1290
+        END IF
 ! ------------------------------------------------------------------------------
 !       COMMENCE CALCULATIONS OF HYDRODYNAMIC MODEL IN THE FIRST STEP: X DIRECTION
 !       INPUT:  ETU, QXU, QYU - OF THE OLD VALUE
 !       OUTPUT: ETU, QXU, QYU - AT THE NEW VALUE
 ! ------------------------------------------------------------------------------
 !       INTRODUCE B.C.
-1190    CALL HYDBND(IMAX, JMAX, TIME, DX, PRESET, H, ETU, QXU, QYU, QM,             &
-    &               NET1,IET1MIN,IET1MAX,JET1MIN,JET1MAX,ET10,ET1M,ET1T,            &
-    &               NET2,IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF,           &
-    &               NET3,IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF,           &
-    &               NET4,IET4MIN,IET4MAX,JET4MIN,JET4MAX,ET4WEIR,                   &
-    &               NET8,IET8MIN,IET8MAX,JET8MIN,JET8MAX,IET8REF,JET8REF,           &
-    &               NET9,IET9MIN,IET9MAX,JET9MIN,JET9MAX,NET9DATA,                  &
-    &               NQX1,IQX1MIN,IQX1MAX,JQX1MIN,JQX1MAX,QX1,                       &
-    &               NQX2,IQX2MIN,IQX2MAX,JQX2MIN,JQX2MAX,IQX2REF,JQX2REF,           &
-    &               NQX8,IQX8MIN,IQX8MAX,JQX8MIN,JQX8MAX,IQX8REF,JQX8REF,           &
-    &               NQX9,IQX9MIN,IQX9MAX,JQX9MIN,JQX9MAX,NQX9DATA,                  &
-    &               NQY1,IQY1MIN,IQY1MAX,JQY1MIN,JQY1MAX,QY1,                       &
-    &               NQY2,IQY2MIN,IQY2MAX,JQY2MIN,JQY2MAX,IQY2REF,JQY2REF,           &
-    &               NQY8,IQY8MIN,IQY8MAX,JQY8MIN,JQY8MAX,IQY8REF,JQY8REF,           &
-    &               NQY9,IQY9MIN,IQY9MAX,JQY9MIN,JQY9MAX,NQY9DATA,                  &
-    &               NQM9,IQM9MIN,IQM9MAX,JQM9MIN,JQM9MAX,NQM9DATA,                  &
-    &               NCUL,IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2,CULLOSS,CULAREA,           &
-    &               NDATASET,NUMDATAM,NUMDATA,TDATA,VDATA)
+1190    CALL HYDBND( IMAX, JMAX, TIME, DX, PRESET, H, ETU, QXU, QYU, QM,             &
+    &                NET1,IET1MIN,IET1MAX,JET1MIN,JET1MAX,ET10,ET1M,ET1T,            &
+    &                NET2,IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF,           &
+    &                NET3,IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF,           &
+    &                NET4,IET4MIN,IET4MAX,JET4MIN,JET4MAX,ET4WEIR,                   &
+    &                NET8,IET8MIN,IET8MAX,JET8MIN,JET8MAX,IET8REF,JET8REF,           &
+    &                NET9,IET9MIN,IET9MAX,JET9MIN,JET9MAX,NET9DATA,                  &
+    &                NQX1,IQX1MIN,IQX1MAX,JQX1MIN,JQX1MAX,QX1,                       &
+    &                NQX2,IQX2MIN,IQX2MAX,JQX2MIN,JQX2MAX,IQX2REF,JQX2REF,           &
+    &                NQX8,IQX8MIN,IQX8MAX,JQX8MIN,JQX8MAX,IQX8REF,JQX8REF,           &
+    &                NQX9,IQX9MIN,IQX9MAX,JQX9MIN,JQX9MAX,NQX9DATA,                  &
+    &                NQY1,IQY1MIN,IQY1MAX,JQY1MIN,JQY1MAX,QY1,                       &
+    &                NQY2,IQY2MIN,IQY2MAX,JQY2MIN,JQY2MAX,IQY2REF,JQY2REF,           &
+    &                NQY8,IQY8MIN,IQY8MAX,JQY8MIN,JQY8MAX,IQY8REF,JQY8REF,           &
+    &                NQY9,IQY9MIN,IQY9MAX,JQY9MIN,JQY9MAX,NQY9DATA,                  &
+    &                NQM9,IQM9MIN,IQM9MAX,JQM9MIN,JQM9MAX,NQM9DATA,                  &
+    &                NCUL,IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2,CULLOSS,CULAREA,           &
+    &                NDATASET,NUMDATAM,NUMDATA,TDATA,VDATA )
 
 
         ! RESET VARAIBLES (ETU,QXU,QYU ARE INITIAL VALUES IF IALL=T, IWET=F AND HYDBND DOES NOT CHANGE THEM)
-        DO 1100 J = 1, JMAX
-        DO 1100 I = 1, IMAX
+        DO J = 1, JMAX
+        DO I = 1, IMAX
             IF( IALL(I,J) ) THEN
                 ETL(I,J) = ETU(I,J)
                 QXL(I,J) = QXU(I,J)
                 QYL(I,J) = QYU(I,J)
             END IF
-1100    CONTINUE
+        END DO
+        END DO
 
 
         ! STANDARD MACCORMACK SCHEME IN X DIRECTION
-        CALL HYDMODX(   IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF, &
-    &                   IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
+        CALL HYDMODX( IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF, &
+    &                 IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
 
         ! TVD STEP IN X DIRECTION
         IF(NFLTVD .NE. 0) THEN
             CALL TVDX(IMAX, JMAX, IACT, H, ETL, QXL, QYL, DT/DX)
 
-            DO 1130 J = 2, JMAX - 1
-            DO 1130 I = 2, IMAX - 1
+            DO J = 2, JMAX - 1
+            DO I = 2, IMAX - 1
                 IP1 = I + 1
                 IF( IWET(I,J).AND.IACT(I,J) ) THEN
                     ETU(I, J) = ETU(I, J) + ETL(IP1,J)-ETL(I,J)
                     QXU(I, J) = QXU(I, J) + QXL(IP1,J)-QXL(I,J)
                     QYU(I, J) = QYU(I, J) + QYL(IP1,J)-QYL(I,J)
                 END IF
-1130        CONTINUE
+            END DO
+            END DO
         END IF
 
 
-        IF( ALTER )  GOTO 1990
+        IF( ALTER ) THEN
+            GOTO 1990
+        END IF
 ! ------------------------------------------------------------------------------
 !       COMMENCE THE SECOND STEP CALCULATION: Y DIRECTION
 !       INPUT:  ETU, QXU, QYU - OF THE OLD VALUE
 !       OUTPUT: ETU, QXU, QYU - OF THE NEW VALUE
 ! ------------------------------------------------------------------------------
 !       INTRODUCE B.C.
-1290    CALL HYDBND(IMAX, JMAX, TIME, DX, PRESET, H, ETU, QXU, QYU, QM,             &
-    &               NET1,IET1MIN,IET1MAX,JET1MIN,JET1MAX,ET10,ET1M,ET1T,            &
-    &               NET2,IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF,           &
-    &               NET3,IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF,           &
-    &               NET4,IET4MIN,IET4MAX,JET4MIN,JET4MAX,ET4WEIR,                   &
-    &               NET8,IET8MIN,IET8MAX,JET8MIN,JET8MAX,IET8REF,JET8REF,           &
-    &               NET9,IET9MIN,IET9MAX,JET9MIN,JET9MAX,NET9DATA,                  &
-    &               NQX1,IQX1MIN,IQX1MAX,JQX1MIN,JQX1MAX,QX1,                       &
-    &               NQX2,IQX2MIN,IQX2MAX,JQX2MIN,JQX2MAX,IQX2REF,JQX2REF,           &
-    &               NQX8,IQX8MIN,IQX8MAX,JQX8MIN,JQX8MAX,IQX8REF,JQX8REF,           &
-    &               NQX9,IQX9MIN,IQX9MAX,JQX9MIN,JQX9MAX,NQX9DATA,                  &
-    &               NQY1,IQY1MIN,IQY1MAX,JQY1MIN,JQY1MAX,QY1,                       &
-    &               NQY2,IQY2MIN,IQY2MAX,JQY2MIN,JQY2MAX,IQY2REF,JQY2REF,           &
-    &               NQY8,IQY8MIN,IQY8MAX,JQY8MIN,JQY8MAX,IQY8REF,JQY8REF,           &
-    &               NQY9,IQY9MIN,IQY9MAX,JQY9MIN,JQY9MAX,NQY9DATA,                  &
-    &               NQM9,IQM9MIN,IQM9MAX,JQM9MIN,JQM9MAX,NQM9DATA,                  &
-    &               NCUL,IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2,CULLOSS,CULAREA,           &
-    &               NDATASET,NUMDATAM,NUMDATA,TDATA,VDATA)
+1290    CALL HYDBND( IMAX, JMAX, TIME, DX, PRESET, H, ETU, QXU, QYU, QM,             &
+    &                NET1,IET1MIN,IET1MAX,JET1MIN,JET1MAX,ET10,ET1M,ET1T,            &
+    &                NET2,IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF,           &
+    &                NET3,IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF,           &
+    &                NET4,IET4MIN,IET4MAX,JET4MIN,JET4MAX,ET4WEIR,                   &
+    &                NET8,IET8MIN,IET8MAX,JET8MIN,JET8MAX,IET8REF,JET8REF,           &
+    &                NET9,IET9MIN,IET9MAX,JET9MIN,JET9MAX,NET9DATA,                  &
+    &                NQX1,IQX1MIN,IQX1MAX,JQX1MIN,JQX1MAX,QX1,                       &
+    &                NQX2,IQX2MIN,IQX2MAX,JQX2MIN,JQX2MAX,IQX2REF,JQX2REF,           &
+    &                NQX8,IQX8MIN,IQX8MAX,JQX8MIN,JQX8MAX,IQX8REF,JQX8REF,           &
+    &                NQX9,IQX9MIN,IQX9MAX,JQX9MIN,JQX9MAX,NQX9DATA,                  &
+    &                NQY1,IQY1MIN,IQY1MAX,JQY1MIN,JQY1MAX,QY1,                       &
+    &                NQY2,IQY2MIN,IQY2MAX,JQY2MIN,JQY2MAX,IQY2REF,JQY2REF,           &
+    &                NQY8,IQY8MIN,IQY8MAX,JQY8MIN,JQY8MAX,IQY8REF,JQY8REF,           &
+    &                NQY9,IQY9MIN,IQY9MAX,JQY9MIN,JQY9MAX,NQY9DATA,                  &
+    &                NQM9,IQM9MIN,IQM9MAX,JQM9MIN,JQM9MAX,NQM9DATA,                  &
+    &                NCUL,IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2,CULLOSS,CULAREA,           &
+    &                NDATASET,NUMDATAM,NUMDATA,TDATA,VDATA )
 
 
         ! RESET VARIABLES (ETU,QXU,QYU ARE INITIAL VALUES IF IALL=T, IWET=F AND HYDBND DOES NOT CHANGE THEM)
-        DO 1200 J = 1, JMAX
-        DO 1200 I = 1, IMAX
+        DO J = 1, JMAX
+        DO I = 1, IMAX
             IF( IALL(I,J) ) THEN
                 ETL(I,J) = ETU(I,J)
                 QXL(I,J) = QXU(I,J)
                 QYL(I,J) = QYU(I,J)
             END IF
-1200    CONTINUE
+        END DO
+        END DO
 
 
         ! STANDARD MACCORMACK SCHEME IN Y DIRECTION
-        CALL HYDMODY(   IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF, &
-    &                   IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
+        CALL HYDMODY( IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF, &
+    &                 IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
 
         ! TVD STEP IN Y DIRECTION
         IF(NFLTVD .NE. 0) THEN
             CALL TVDY(IMAX, JMAX, IACT, H, ETL, QXL, QYL, DT/DX)
-            DO 1230 J = 2, JMAX - 1
-            DO 1230 I = 2, IMAX - 1
+            DO J = 2, JMAX - 1
+            DO I = 2, IMAX - 1
                 IF( IWET(I,J).AND.IACT(I,J) ) THEN
                     JP1 = J + 1
                     ETU(I, J) = ETU(I, J) + ETL(I,JP1)-ETL(I,J)
                     QXU(I, J) = QXU(I, J) + QXL(I,JP1)-QXL(I,J)
                     QYU(I, J) = QYU(I, J) + QYL(I,JP1)-QYL(I,J)
                 END IF
-1230        CONTINUE
+            END DO
+            END DO
         END IF
 
 
-        IF( ALTER )  GOTO 1190
+        IF( ALTER ) THEN
+            GOTO 1190
+        END IF
 ! ------------------------------------------------------------------------------
 !       CHECK FOR PRINTING INSTRUCTIONS
 !       AND RECORD THE MAXIMUM WATER LEVEL AND TOTAL VOLUME OF WATER IN DOMAIN
 ! ------------------------------------------------------------------------------
 
-1990    DO 1920 J = 1, JMAX
-        DO 1920 I = 1, IMAX
-            IF( ETU(I,J).GT.ETMAX(I,J) )  ETMAX(I,J) = ETU(I,J)
+1990    DO J = 1, JMAX
+        DO I = 1, IMAX
+            IF( ETU(I,J).GT.ETMAX(I,J) ) THEN
+                ETMAX(I,J) = ETU(I,J)
+            END IF
 
             IF( IACT(I,J) ) THEN
                 VELMAX = sqrt(QXU(I,J)*QXU(I,J) + QYU(I,J)*QYU(I,J)) / (H(I,J)+ETU(I,J))
-                IF( VELMAX .GT. UVMAX(I,J) ) UVMAX(I,J) = VELMAX
+                IF( VELMAX .GT. UVMAX(I,J) ) THEN
+                    UVMAX(I,J) = VELMAX
+                END IF
             END IF
-1920    CONTINUE
+        END DO
+        END DO
 
         ! calculate bed shear stresses
         CALL bed_shear( imax, jmax, nflchz, preset, h, etu, qxu, qyu, varchz, taux, tauy, taumax ) !!!
@@ -370,22 +399,23 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 
         ! output data for monitoring points to 'filename'_LST.dat
         IF( nmonit .NE. 0 ) THEN
-        IF(TIME .GE. TMONITOR) THEN
-            TMONITOR = TMONITOR + TMONIT
-            TTMP = 0.0          !CHECK TOTAL MASS(VOLUME)
-            DO 1950 J = 2, JMAX-1
-            DO 1950 I = 2, IMAX-1
-                TTMP = TTMP + H(I,J) + ETU(I,J)
-1950        CONTINUE
-            TTMP = TTMP * DX*DX
-            WRITE(12,'(2(2X,ES11.4),100(3X,6(2X,ES11.4)))') TIME, TTMP, &
-    &                                       ( H(IMONIT(N),JMONIT(N)), &
-    &                                       ETU(IMONIT(N),JMONIT(N)), &
-    &                                       QXU(IMONIT(N),JMONIT(N)), &
-    &                                       QYU(IMONIT(N),JMONIT(N)), &
-    &                                       taux(IMONIT(N),JMONIT(N)), &
-    &                                       tauy(IMONIT(N),JMONIT(N)), N=1,NMONIT )
-        END IF
+            IF(TIME .GE. TMONITOR) THEN
+                TMONITOR = TMONITOR + TMONIT
+                TTMP = 0.0          !CHECK TOTAL MASS(VOLUME)
+                DO J = 2, JMAX-1
+                DO I = 2, IMAX-1
+                    TTMP = TTMP + H(I,J) + ETU(I,J)
+                END DO
+                END DO
+                TTMP = TTMP * DX*DX
+                WRITE(12,'(2(2X,ES11.4),100(3X,6(2X,ES11.4)))') TIME, TTMP, &
+    &                ( H(IMONIT(N),JMONIT(N)), &
+    &                ETU(IMONIT(N),JMONIT(N)), &
+    &                QXU(IMONIT(N),JMONIT(N)), &
+    &                QYU(IMONIT(N),JMONIT(N)), &
+    &                taux(IMONIT(N),JMONIT(N)), &
+    &                tauy(IMONIT(N),JMONIT(N)), N=1,NMONIT )
+            END IF
         END IF
 
         ! output data for whole domain to 'filename'_UVE.dat
@@ -393,18 +423,18 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
             TOUTPUT = TOUTPUT + TPRINT
             numout = numout + 1
             CALL DATE_AND_TIME(VALUES=timevals)
-            WRITE(*,'(1X,2(I2.2,":"),I2.2,4X,I3.3,A,I3.3,8X,A,I8,4X,A,ES11.3)') (timevals(N),N=5,7),numout,' / ',totalout, &
-    &               'TIME STEP:',NUMTSTEP,'TIME(s):',TIME
+            WRITE(*,'(1X,2(I2.2,":"),I2.2,4X,I3.3,A,I3.3,8X,A,I8,4X,A,ES11.3)') &
+                     (timevals(N),N=5,7), numout, ' / ', totalout, 'TIME STEP:', NUMTSTEP, 'TIME(s):', TIME
             WRITE(13,'(A,ES11.4,A)') ' Time: ', time, ' sec'
             WRITE(13,*)'VARIABLES="X","Y","ZB","E","QX","QY","TXB","TYB"'
-            WRITE(13,1902) TIME/60.0, IMAX, JMAX
-            DO 1960 J = 1, JMAX
+            WRITE(13,'(A,ES11.4,A,I7,A,I7,A)') ' ZONE T="', TIME/60.0, ' MIN",I=', IMAX, 'J=', JMAX, 'F=POINT'
+            DO J = 1, JMAX
                 WRITE(13,*) !!!
-            DO 1960 I = 1, IMAX
-                WRITE(13,'(8(ES11.4,1X),I3)') (I-1)*DX, (J-1)*DX, H(I,J), ETU(I,J), &
-    &            QXU(I,J), QYU(I,J), TAUX(I,J), TAUY(I,J), IWETTMP(I,J) !!!
-1960        CONTINUE
-1902        FORMAT(1X,'ZONE T="', ES11.4,' MIN",I=', I7,',J=', I7,',F=POINT')
+                DO I = 1, IMAX
+                    WRITE(13,'(8(ES11.4,1X),I3)') (I-1)*DX, (J-1)*DX, H(I,J), ETU(I,J), &
+    &                        QXU(I,J), QYU(I,J), TAUX(I,J), TAUY(I,J), IWETTMP(I,J) !!!
+                END DO
+            END DO
         END IF
 ! ==============================================================================
 !
@@ -419,11 +449,12 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 !       WRITE(13,*) 'VARIABLES="X","Y","ZB","E","QX","QY","IWET"'
         WRITE(13,*) 'VARIABLES="X","Y","H","E","IWET"' !!!
         WRITE(13,*) 'ZONE T="MaxE",I=',IMAX, 'J=',JMAX, 'F=POINT'
-        DO 2000 J = 1, JMAX
-        DO 2000 I = 1, IMAX
+        DO J = 1, JMAX
+        DO I = 1, IMAX
 !           WRITE(13,'(6ES11.4,I3)') (I-1)*DX,(J-1)*DX,-H(I,J),ETMAX(I,J),0.0,0.0,IWET(I,J)
             WRITE(13,'(4(2X,ES11.4),I4)') (i-1)*dx, (j-1)*dx, h(i,j), etmax(i,j), iwettmp(i,j) !!!
-2000    CONTINUE
+        END DO
+        END DO
 
         ! Output max bed shear stress
         WRITE(13,*) ' Max bed shear stress'
