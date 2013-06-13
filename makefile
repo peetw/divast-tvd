@@ -11,20 +11,19 @@ MKDIR := $(OBJDIR) $(MODDIR) $(BINDIR)
 # Binary file
 BIN := $(BINDIR)/divast-tvd
 
-# Module object files
-FMOD_SRC := $(wildcard $(SRCDIR)/*_mod.f95)
-FMOD_OBJ := $(patsubst %.f95,%.o,$(subst $(SRCDIR),$(OBJDIR),$(FMOD_SRC)))
-
-# Main object files
+# Fortran object files
 F_SRC := $(wildcard $(SRCDIR)/*.f95)
 F_OBJ := $(patsubst %.f95,%.o,$(subst $(SRCDIR),$(OBJDIR),$(F_SRC)))
+
+# Dependency file
+DEP = .depend
 
 # Doxygen config file
 DOXY_SRC = .doxyfile
 
 # Compiler options
-G95 = gfortran
-G95FLAGS := -c -O3 -J $(MODDIR)
+FC = gfortran
+FFLAGS := -c -J $(MODDIR) -Wall
 
 # Linker options
 LDFLAGS =
@@ -32,7 +31,12 @@ LDLIBS =
 
 
 # DEFAULT TARGET
+all: FFLAGS += -O3
 all: $(MKDIR) $(BIN)
+
+# DEBUG TARGET
+debug: FFLAGS += -g -pg
+debug: $(MKDIR) $(BIN)
 
 # DOXYGEN TARGET
 doc: $(F_SRC) $(DOXY_SRC)
@@ -45,14 +49,21 @@ $(MKDIR):
 	mkdir -p $@
 
 # CREATE BINARY
-$(BIN): $(FMOD_OBJ) $(F_OBJ)
+$(BIN): $(F_OBJ)
 	@$(RM) $(BIN)
-	$(G95) $(LDFLAGS) $^ $(LDLIBS) -o $@
+	$(FC) $(LDFLAGS) $^ $(LDLIBS) -o $@
 	@echo "\n**** Compiled on: "`date`" ****"
+
+# DETERMINE DEPENDICES
+$(DEP): $(F_SRC)
+	@makedepf90 $^ > $(DEP)
+	@sed -i 's|$(SRCDIR)/\([^ ]*\.o\)|$(OBJDIR)/\1|g' $(DEP)
+
+-include $(DEP)
 
 # COMPILE
 $(OBJDIR)/%.o: $(SRCDIR)/%.f95
-	$(G95) $(G95FLAGS) $< -o $@
+	$(FC) $(FFLAGS) $< -o $@
 
 # Clean project
 clean:

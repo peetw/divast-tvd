@@ -275,16 +275,14 @@ MODULE variables
     &                   IET4MIN(:),IET4MAX(:),JET4MIN(:),JET4MAX(:),ET4WEIR(:)
 
         LOGICAL(1) :: vegzone, vegfol
-        CHARACTER(LEN=1) :: vegrelflg
+        CHARACTER(1) :: vegrelflg
         REAL :: vegdensity, vegprop
 
         ALLOCATABLE ::  iwettmp(:,:), taux(:,:), tauy(:,:), taumax(:,:), &
     &                   vegzone(:,:), vegfol(:,:), vegrelflg(:,:), vegdensity(:,:), vegprop(:,:) !!!
 
-        CHARACTER FILNAM*200, ctout*200
-        LOGICAL(1) ALTER
-        CHARACTER*24 DAYTIME
-
-CONTAINS
+        CHARACTER(200) :: FILNAM, ctout
+        LOGICAL(1) :: ALTER
+        CHARACTER(24) :: DAYTIME
 
 END MODULE variables
