@@ -48,11 +48,13 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         N = LEN_TRIM(FILNAM)
         IF(N .GT. 4) THEN
             IF(FILNAM((N-3):(N-3)).EQ.'.') THEN
-				N = N - 4
-			END IF
+                FILNAM = FILNAM(:N-4)
+                N = INDEX(FILNAM, '/', .TRUE.)
+                FILNAM = FILNAM(N:)
+            END IF
         END IF
 
-        OPEN(UNIT = 13, FILE='out/'//FILNAM(:N)//'_UVE.dat', ACCESS='SEQUENTIAL')       !MAIN OUTPUT FILE
+        OPEN(UNIT = 13, FILE='out/'//TRIM(FILNAM)//'_UVE.dat', ACCESS='SEQUENTIAL')       !MAIN OUTPUT FILE
 
 
 ! ------------------------------------------------------------------------------
@@ -94,7 +96,7 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         CALL read_monit( 24, NMONIT, TMONIT, IMONIT, JMONIT )
 
         IF( nmonit .NE. 0 ) THEN
-            OPEN(UNIT = 12, FILE='out/'//FILNAM(:N)//'_LST.dat', STATUS = 'UNKNOWN')
+            OPEN(UNIT = 12, FILE='out/'//TRIM(FILNAM)//'_LST.dat', STATUS = 'UNKNOWN')
         END IF
 
 
@@ -483,7 +485,7 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 
         CLOSE(13)
 
-		! Output timing info
+        ! Output timing info
         CALL SYSTEM_CLOCK( MSEC_STOP )
         ITOTAL = MSEC_STOP - MSEC_START
         IHOUR = ITOTAL / (3600*1000)
