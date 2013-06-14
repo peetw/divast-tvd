@@ -427,7 +427,9 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
             CALL DATE_AND_TIME(VALUES=timevals)
             WRITE(*,'(1X,2(I2.2,":"),I2.2,4X,I3.3,A,I3.3,8X,A,I8,4X,A,ES11.3)') &
                      (timevals(N),N=5,7), numout, ' / ', totalout, 'TIME STEP:', NUMTSTEP, 'TIME(s):', TIME
-            WRITE(13,'(A,ES11.4,A)') ' Time: ', time, ' sec'
+            CALL SYSTEM_CLOCK( MSEC_STOP )
+            ITOTAL = MSEC_STOP - MSEC_START
+            WRITE(13,'(A,ES11.4,A,2(I8,A))') ' Time: ', TIME, ' sec  Time step: ', NUMTSTEP, '  Duration: ', ITOTAL, ' msec'
             WRITE(13,*)'VARIABLES="X","Y","ZB","E","QX","QY","TXB","TYB"'
             WRITE(13,'(A,ES11.4,A,I7,A,I7,A)') ' ZONE T="', TIME/60.0, ' MIN",I=', IMAX, 'J=', JMAX, 'F=POINT'
             DO J = 1, JMAX
