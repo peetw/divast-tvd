@@ -326,14 +326,7 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         IF( NMONIT .GT. 0 ) THEN
             IF(TIME .GE. TMONITOR) THEN
                 TMONITOR = TMONITOR + TMONIT
-                TTMP = 0.0          !CHECK TOTAL MASS(VOLUME)
-                DO J = 2, JMAX-1
-                DO I = 2, IMAX-1
-                    TTMP = TTMP + H(I,J) + ETU(I,J)
-                END DO
-                END DO
-                TTMP = TTMP * DX*DX
-                WRITE(12,'(2(2X,ES11.4),100(3X,6(2X,ES11.4)))') TIME, TTMP, &
+                WRITE(12,'(2(2X,ES11.4),100(3X,6(2X,ES11.4)))') TIME, &
     &                ( H(IMONIT(N),JMONIT(N)), &
     &                ETU(IMONIT(N),JMONIT(N)), &
     &                QXU(IMONIT(N),JMONIT(N)), &
