@@ -306,7 +306,7 @@ CONTAINS
 
 
     ! READ IN DOMAIN DESCRIPTION
-    SUBROUTINE read_domain( FLUNIT, IMAX, JMAX, IWET, IWETTMP )
+    SUBROUTINE read_domain( FLUNIT, IMAX, JMAX, IWET, IWETTMP, IALL )
 
         IMPLICIT NONE
 
@@ -314,13 +314,13 @@ CONTAINS
         INTEGER, INTENT(IN) :: FLUNIT, IMAX, JMAX
 
         ! OUPUT VARIABLES
-        LOGICAL(1), INTENT(OUT), ALLOCATABLE, DIMENSION(:,:) :: IWET
+        LOGICAL(1), INTENT(OUT), ALLOCATABLE, DIMENSION(:,:) :: IWET, IALL
         INTEGER, INTENT(OUT), ALLOCATABLE, DIMENSION(:,:) :: IWETTMP
 
-        ! Local variables
-        INTEGER :: I, J
+        ! LOCAL VARIABLES
+        INTEGER :: I, J, IM1, IP1, JM1, JP1
 
-        ALLOCATE( IWET(IMAX,JMAX), IWETTMP(IMAX,JMAX) )
+        ALLOCATE( IWET(IMAX,JMAX), IWETTMP(IMAX,JMAX), IALL(IMAX,JMAX) )
 
 
         WRITE(*,*) 'READING DOMAIN DESCRIPTION ...'
@@ -339,6 +339,21 @@ CONTAINS
                 IWET(I,J) = .TRUE.
             END IF
         END DO
+        END DO
+
+        ! DETERMINE IALL, WHICH INCLUDES BOTH INNER DOMAIN AND BOUNDARY
+        DO J = 1, JMAX
+            DO I = 1, IMAX
+                IM1 = MAX( 1, I-1 )
+                IP1 = MIN( IMAX, I+1 )
+                JM1 = MAX( 1, J-1 )
+                JP1 = MIN( JMAX, J+1 )
+                IF( IWET(I,J) .OR. IWET(IM1,J) .OR. IWET(IP1,J) .OR. IWET(I,JM1) .OR. IWET(I,JP1) )  THEN
+                    IALL(I,J) = .TRUE.
+                ELSE
+                    IALL(I,J) = .FALSE.
+                END IF
+            END DO
         END DO
 
         ! Close file
