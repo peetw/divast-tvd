@@ -17,14 +17,15 @@
 !!
 !! ---------------------------------------------------------------------------------------------
 !!
-PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
+PROGRAM DIVAST_TVD
 
-        USE input           ! Read input data
-        USE boundary        ! Boundary condition calculations
-        USE chezy_bed       ! Bed roughness and shear stress
-        USE vegetation      ! Vegetative drag
-        USE hydmod          ! Main hydrodynamics
-        USE tvd             ! TVD step
+        USE INPUT           ! READ INPUT DATA
+        USE BOUNDARY        ! BOUNDARY CONDITION CALCULATIONS
+        USE CHEZY_BED       ! BED ROUGHNESS AND SHEAR STRESS
+        USE VEGETATION      ! VEGETATIVE DRAG
+        USE HYDMOD          ! MAIN HYDRODYNAMICS
+        USE TVD             ! TVD STEP
+        USE OUTPUT          ! OUTPUT TO FILE / TERMINAL
 
         IMPLICIT NONE
 
@@ -35,23 +36,21 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         LOGICAL(1), DIMENSION(:,:), ALLOCATABLE :: IWET, IALL, IACT
 
         INTEGER :: I, J, IM1, IP1, JM1, JP1, IMAX, JMAX, &
-        &          N, NFLALT, NFLCHZ, NFLEDV, NFLTVD, NUMTSTEP, NMONIT, NUMOUT, NOUT, NTVALS(8), &
-        &          MSEC_START, MSEC_STOP, ITOTAL, IHOUR, IMINUTE, ISEC
-        INTEGER, DIMENSION(:), ALLOCATABLE :: IMONIT, JMONIT
+        &          N, NFLALT, NFLCHZ, NFLEDV, NFLTVD, NUMTSTEP, NUMOUT
         INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWETTMP
 
-        REAL :: DX, DT, DTMIN, DTMAX, PRESET, PRESET2, PRESES, SSLOPE, ANGLAT, CRANT, BETA, EDCOEF, &
-        &       TIME, TIMESM, TMONIT, TMONITOR, TOUTPUT, TPRINT, TTMP, VELMAX
+        REAL :: DX, DT, DTMIN, DTMAX, PRESET, PRESES, SSLOPE, ANGLAT, CRANT, BETA, EDCOEF, &
+        &       TIME, TIMESM, TTMP, VELMAX
         REAL, DIMENSION(:,:), ALLOCATABLE :: VARCHZ, H, ETL, ETMAX, QXL, QXU, QYL, QYU, UVMAX, QM, &
         &                                    TAUX, TAUY, TAUMAX
         REAL, DIMENSION(:,:), ALLOCATABLE, TARGET :: ETU
         REAL, POINTER :: PTR
 
 
-        ! Begin timing
+        ! BEGIN TIMING
         CALL SYSTEM_CLOCK( MSEC_START )
 
-        ! Get input filename from command line
+        ! GET INPUT FILENAME FROM COMMAND LINE
         IF( COMMAND_ARGUMENT_COUNT() .EQ. 1 ) THEN
             CALL GET_COMMAND_ARGUMENT(1, FILNAM)
         ELSE
@@ -59,8 +58,8 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
             STOP
         END IF
 
-        ! Open input files
-        CALL read_filenames( FILNAM )
+        ! OPEN INPUT FILES
+        CALL READ_FILENAMES( FILNAM )
 
         ! OPEN FILES FOR OUTPUT
         N = LEN_TRIM(FILNAM)
@@ -72,7 +71,8 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
             END IF
         END IF
 
-        OPEN(UNIT = 13, FILE='out/'//TRIM(FILNAM)//'_UVE.dat', ACCESS='SEQUENTIAL')       !MAIN OUTPUT FILE
+        ! MAIN OUTPUT FILE
+        OPEN(UNIT = 13, FILE='out/'//TRIM(FILNAM)//'_UVE.dat', ACCESS='SEQUENTIAL')
 
 
 ! ------------------------------------------------------------------------------
@@ -80,17 +80,31 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 ! ------------------------------------------------------------------------------
 
         ! READ IN CONTROL PARAMETERS
-        CALL read_params( 21, IMAX,JMAX,NFLTVD,NFLALT,NFLCHZ,NFLEDV, &
+        CALL READ_PARAMS( 21, IMAX,JMAX,NFLTVD,NFLALT,NFLCHZ,NFLEDV, &
     &                     PRESET,PRESES,SSLOPE,TIMESM,TPRINT, &
     &                     DTMIN,DTMAX,CRANT,DX,ANGLAT,BETA,EDCOEF )
 
+        ! ALLOCATE AND INITIALIZE ARRAYS
+        ALLOCATE( IACT(IMAX,JMAX), ETL(IMAX,JMAX), QXL(IMAX,JMAX), QYL(IMAX,JMAX), &
+        &         TAUX(IMAX,JMAX), TAUY(IMAX,JMAX), TAUMAX(IMAX,JMAX) )
+        IACT = .FALSE.
+        TAUX = 0.0
+        TAUY = 0.0
+        TAUMAX = 0.0
+
+        ! INITIALIZE TIME STEPPING VARIABLES
+        NUMTSTEP = 0
+        TIME = 0.0
+        NUMOUT = INT(TIMESM/TPRINT) + 1
+        ALTER = .FALSE.
+
 
         ! READ IN TIME SERIES DATA, E.G. TIDAL CURVE
-        CALL read_tidal( 22, NDATASET, NUMDATAM, NUMDATA, TDATA, VDATA )
+        CALL READ_TIDAL( 22, NDATASET, NUMDATAM, NUMDATA, TDATA, VDATA )
 
 
         ! READ BOUNDARY CONDITIONS
-        CALL read_boundary( 23, NET1, NET2, NET3, NET4, NET8, NET9, &
+        CALL READ_BOUNDARY( 23, NET1, NET2, NET3, NET4, NET8, NET9, &
     &                       NQX1, NQX2, NQX8, NQX9, NQY1, NQY2, NQY8, NQY9, &
     &                       NQM9, NCUL, &
     &                       IET1MIN,IET1MAX,JET1MIN,JET1MAX,ET10,ET1M,ET1T, &
@@ -110,16 +124,18 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
     &                       IQM9MIN,IQM9MAX,JQM9MIN,JQM9MAX,NQM9DATA, &
     &                       IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2,CULLOSS,CULAREA )
 
+
         ! READ IN OBSERVATION POINTS
-        CALL read_monit( 24, NMONIT, TMONIT, IMONIT, JMONIT )
+        CALL READ_MONIT( 24, NMONIT, TMONIT, IMONIT, JMONIT )
 
         IF( NMONIT .NE. 0 ) THEN
             OPEN(UNIT = 12, FILE='out/'//TRIM(FILNAM)//'_LST.dat', STATUS = 'UNKNOWN')
+            CALL OUTPUT_MONIT(12, IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY)
         END IF
 
 
         ! READ IN INNER DOMAIN SPECIFICATIONS
-        CALL read_domain( 25, imax, jmax, iwet, iwettmp )
+        CALL READ_DOMAIN( 25, IMAX, JMAX, IWET, IWETTMP )
 
 
         ! DETERMINE IALL(:,:), WHICH INCLUDES BOTH INNER DOMAIN AND BOUNDARY
@@ -140,37 +156,14 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 
 
         ! READ IN HEIGHTS BELOW PRESCRIBED DATUM (BED LEVEL), ABOVE DATUM AND DISCHARGES (INITIAL VALUES)
-        CALL read_initial( 26, IMAX, JMAX, H, ETU, QXU, QYU, VARCHZ, QM, ETMAX, UVMAX )
+        CALL READ_INITIAL( 26, IMAX, JMAX, H, ETU, QXU, QYU, VARCHZ, QM, ETMAX, UVMAX )
 
 
         ! READ IN VEGETATION ZONES AND PROPERTIES
-!        CALL read_trees( 27, imax, jmax, vegzone, vegfol, vegrelflg, vegdensity, vegprop )
+!        CALL READ_TREES( 27, IMAX, JMAX, VEGZONE, VEGFOL, VEGRELFLG, VEGDENSITY, VEGPROP )
 
 
         WRITE(*,'(1X,A,/)') 'COMPLETED READING INPUT FILES'
-
-
-        ! TIME - PRESENT TIME; TOUTPUT - NEXT TIME TO OUTPUT; TMONITOR - NEXT TIME TO MONITOR.
-        ALLOCATE( IACT(IMAX,JMAX), ETL(IMAX,JMAX), QXL(IMAX,JMAX), QYL(IMAX,JMAX) )
-        IACT(:,:) = .FALSE.
-        NUMTSTEP = 0
-        TIME = 0.0
-        TOUTPUT = 0.0
-        TMONITOR = 0.0
-        NOUT = 0
-        NUMOUT = INT(TIMESM/TPRINT) + 1
-        ALTER = .FALSE.
-        PRESET2 = PRESET * 2.0  !THRESHOLD FOR CHANGING FROM DRY TO WET
-        IF( NMONIT .NE. 0 ) THEN
-            WRITE(12,'(A10,A16,6X,100(5(A2,I3.2,8X),A2,I3.2,11X))') 'TIME (S)','VOLUME (M3)', &
-    &                 ('H',N,'E',N,'QX',N,'QY',N,'TX',N,'TY',N, N=1,NMONIT)
-        END IF
-
-        ! Allocate and initialize bed shear stress arrays
-        ALLOCATE( TAUX(IMAX,JMAX), TAUY(IMAX,JMAX), TAUMAX(IMAX,JMAX) )
-        TAUX = 0.0
-        TAUY = 0.0
-        TAUMAX = 0.0
 
 ! ==============================================================================
 !
@@ -229,7 +222,7 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
                 IF( IWET(I,J) .AND. (.NOT.IACT(I,J)) )  THEN
                     JM1 = J - 1
                     JP1 = J + 1
-                    !SEARCH FOR THE NEIGHBOURING WET CELL WITH HIGHEST WATER LEVEL
+                    ! SEARCH FOR THE NEIGHBOURING WET CELL WITH HIGHEST WATER LEVEL
                     PTR => ETU(I,J)
                     IF( IACT(IP1,J) .AND. ETU(IP1,J).GT.PTR ) THEN
                         PTR => ETU(IP1,J)
@@ -244,7 +237,7 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
                         PTR => ETU(I,JM1)
                     END IF
 
-                    IF( (PTR-ETU(I,J)) .GT. PRESET2 ) THEN
+                    IF( (PTR-ETU(I,J)) .GT. PRESET*2.0 ) THEN
                         ETU(I,J) = ETU(I,J) + PRESET
                         PTR = PTR - PRESET
                     END IF
@@ -299,10 +292,10 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
             END IF
         END IF
 
-! ------------------------------------------------------------------------------
-!       CHECK FOR PRINTING INSTRUCTIONS
-!       AND RECORD THE MAXIMUM WATER LEVEL AND TOTAL VOLUME OF WATER IN DOMAIN
-! ------------------------------------------------------------------------------
+        ! CALCULATE BED SHEAR STRESSES
+        CALL BED_SHEAR( IMAX, JMAX, NFLCHZ, PRESET, H, ETU, QXU, QYU, VARCHZ, TAUX, TAUY, TAUMAX )
+
+        ! RECORD THE MAXIMUM WATER LEVELS AND VELOCITIES
         DO J = 1, JMAX
             DO I = 1, IMAX
                 IF( IACT(I,J) ) THEN
@@ -310,7 +303,7 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
                         ETMAX(I,J) = ETU(I,J)
                     END IF
 
-                    VELMAX = sqrt(QXU(I,J)*QXU(I,J) + QYU(I,J)*QYU(I,J)) / (H(I,J)+ETU(I,J))
+                    VELMAX = SQRT(QXU(I,J)*QXU(I,J) + QYU(I,J)*QYU(I,J)) / (H(I,J)+ETU(I,J))
                     IF( VELMAX .GT. UVMAX(I,J) ) THEN
                         UVMAX(I,J) = VELMAX
                     END IF
@@ -318,43 +311,17 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
             END DO
         END DO
 
-        ! Calculate bed shear stresses
-        CALL BED_SHEAR( IMAX, JMAX, NFLCHZ, PRESET, H, ETU, QXU, QYU, VARCHZ, TAUX, TAUY, TAUMAX )
-
-
-        ! Output data for monitoring points to 'filename'_LST.dat
+        ! OUTPUT MONITORING POINT DATA
         IF( NMONIT .GT. 0 ) THEN
             IF(TIME .GE. TMONITOR) THEN
-                TMONITOR = TMONITOR + TMONIT
-                WRITE(12,'(2(2X,ES11.4),100(3X,6(2X,ES11.4)))') TIME, &
-    &                ( H(IMONIT(N),JMONIT(N)), &
-    &                ETU(IMONIT(N),JMONIT(N)), &
-    &                QXU(IMONIT(N),JMONIT(N)), &
-    &                QYU(IMONIT(N),JMONIT(N)), &
-    &                TAUX(IMONIT(N),JMONIT(N)), &
-    &                TAUY(IMONIT(N),JMONIT(N)), N=1,NMONIT )
+                CALL OUTPUT_MONIT(12, IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY)
             END IF
         END IF
 
-        ! Output data for whole domain to 'filename'_UVE.dat
+        ! OUTPUT DATA FOR WHOLE DOMAIN
         IF(TIME .GE. TOUTPUT) THEN
-            TOUTPUT = TOUTPUT + TPRINT
-            NOUT = NOUT + 1
-            CALL DATE_AND_TIME(VALUES=NTVALS)
-            WRITE(*,'(1X,2(I2.2,":"),I2.2,4X,I3.3,A,I3.3,8X,A,I8,4X,A,ES11.3)') &
-                     (NTVALS(N),N=5,7), NOUT, ' / ', NUMOUT, 'TIME STEP:', NUMTSTEP, 'TIME(s):', TIME
-            CALL SYSTEM_CLOCK( MSEC_STOP )
-            ITOTAL = MSEC_STOP - MSEC_START
-            WRITE(13,'(A,ES11.4,A,2(I8,A))') ' Time: ', TIME, ' sec  Time step: ', NUMTSTEP, '  Duration: ', ITOTAL, ' msec'
-            WRITE(13,*)'VARIABLES="X","Y","ZB","E","QX","QY","TXB","TYB"'
-            WRITE(13,'(A,ES11.4,A,I7,A,I7,A)') ' ZONE T="', TIME/60.0, ' MIN",I=', IMAX, 'J=', JMAX, 'F=POINT'
-            DO J = 1, JMAX
-                WRITE(13,*)
-                DO I = 1, IMAX
-                    WRITE(13,'(8(ES11.4,1X),I3)') (I-1)*DX, (J-1)*DX, H(I,J), ETU(I,J), &
-    &                        QXU(I,J), QYU(I,J), TAUX(I,J), TAUY(I,J), IWETTMP(I,J)
-                END DO
-            END DO
+            CALL OUTPUT_DOMAIN( 13, IMAX, JMAX, NUMOUT, NUMTSTEP, TIME, DX, &
+    &                           IWETTMP, H, ETU, QXU, QYU, TAUX, TAUY )
         END IF
 ! ==============================================================================
 !
@@ -364,49 +331,10 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
         END DO
 
 
-        ! Output max elevation data
-        WRITE(13,*) ' Max water elevation'
-        WRITE(13,*) 'VARIABLES="X","Y","H","E","IWET"'
-        WRITE(13,*) 'ZONE T="MaxE",I=',IMAX, 'J=',JMAX, 'F=POINT'
-        DO J = 1, JMAX
-            DO I = 1, IMAX
-                WRITE(13,'(4(2X,ES11.4),I4)') (I-1)*DX, (J-1)*DX, H(I,J), ETMAX(I,J), IWETTMP(I,J)
-            END DO
-        END DO
+        ! OUTPUT MAXIMUM VALUES OVER SIMULATION DURATION
+        CALL OUTPUT_MAXVALS(13, IMAX, JMAX, DX, IWETTMP, H, ETMAX, UVMAX, TAUMAX)
 
-        ! Output max bed shear stress
-        WRITE(13,*) ' Max bed shear stress'
-        WRITE(13,*) 'VARIABLES="X","Y","H","BS","IWET"'
-        WRITE(13,*) 'ZONE T="MaxTau",I=',IMAX, 'J=',JMAX, 'F=POINT'
-        DO J = 1, JMAX
-            DO I = 1, IMAX
-                WRITE(13,'(3(2X,ES11.4),I4)') (I-1)*DX, (J-1)*DX, TAUMAX(I,J), IWETTMP(I,J)
-            END DO
-        END DO
-
-        ! Output max velocity data
-        WRITE(13,*) ' Max velocity'
-        WRITE(13,*) 'VARIABLES="X","Y","H","UV","IWET"'
-        WRITE(13,*) 'ZONE T="MaxVel",I=',IMAX, 'J=',JMAX, 'F=POINT'
-        DO J = 1, JMAX
-            DO I = 1, IMAX
-                WRITE(13,'(3(2X,ES11.4),I4)') (I-1)*DX, (J-1)*DX, UVMAX(I,J), IWETTMP(I,J)
-            END DO
-        END DO
-
-        ! Close monitoring and main output files
-        IF( NMONIT .NE. 0 ) THEN
-            CLOSE(12)
-        END IF
-
-        CLOSE(13)
-
-        ! Output timing info
-        CALL SYSTEM_CLOCK( MSEC_STOP )
-        ITOTAL = MSEC_STOP - MSEC_START
-        IHOUR = ITOTAL / (3600*1000)
-        IMINUTE = (ITOTAL - 3600*1000*IHOUR) / (60*1000)
-        ISEC = (ITOTAL - 3600*1000*IHOUR - 60*1000*IMINUTE) / 1000
-        WRITE(*,'(//A,I3,A,I2,A,I2,A//)') ' MODELLING COMPLETED - TIME TAKEN: ', IHOUR, ' (h) ', IMINUTE, ' (m) ', ISEC, ' (s)'
+        ! DISPLAY PROGRAM DURATION
+        CALL OUTPUT_DURATION()
 
 END PROGRAM DIVAST_TVD
