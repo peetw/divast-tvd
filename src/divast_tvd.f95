@@ -33,8 +33,7 @@ PROGRAM DIVAST_TVD
         LOGICAL(1) :: ALTER
         LOGICAL(1), DIMENSION(:,:), ALLOCATABLE :: IWET, IALL, IACT
 
-        INTEGER :: I, J, IM1, IP1, JM1, JP1, IMAX, JMAX, &
-        &          NFLALT, NFLCHZ, NFLEDV, NFLTVD, NUMTSTEP, NUMOUT
+        INTEGER :: I, J, IMAX, JMAX, NFLALT, NFLCHZ, NFLEDV, NFLTVD, NUMTSTEP, NUMOUT
         INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWETTMP
 
         REAL :: DX, DT, DTMIN, DTMAX, PRESET, PRESES, SSLOPE, ANGLAT, CRANT, BETA, EDCOEF, &
@@ -188,24 +187,20 @@ PROGRAM DIVAST_TVD
         ! WETTING JUDGEMENT
         DO J = 2, JMAX-1
             DO I = 2, IMAX-1
-                IM1 = I - 1
-                IP1 = I + 1
                 IF( IWET(I,J) .AND. (.NOT.IACT(I,J)) )  THEN
-                    JM1 = J - 1
-                    JP1 = J + 1
                     ! SEARCH FOR THE NEIGHBOURING WET CELL WITH HIGHEST WATER LEVEL
                     PTR => ETU(I,J)
-                    IF( IACT(IP1,J) .AND. ETU(IP1,J).GT.PTR ) THEN
-                        PTR => ETU(IP1,J)
+                    IF( IACT(I+1,J) .AND. ETU(I+1,J).GT.PTR ) THEN
+                        PTR => ETU(I+1,J)
                     END IF
-                    IF( IACT(IM1,J) .AND. ETU(IM1,J).GT.PTR ) THEN
-                        PTR => ETU(IM1,J)
+                    IF( IACT(I-1,J) .AND. ETU(I-1,J).GT.PTR ) THEN
+                        PTR => ETU(I-1,J)
                     END IF
-                    IF( IACT(I,JP1) .AND. ETU(I,JP1).GT.PTR ) THEN
-                        PTR => ETU(I,JP1)
+                    IF( IACT(I,J+1) .AND. ETU(I,J+1).GT.PTR ) THEN
+                        PTR => ETU(I,J+1)
                     END IF
-                    IF( IACT(I,JM1) .AND. ETU(I,JM1).GT.PTR ) THEN
-                        PTR => ETU(I,JM1)
+                    IF( IACT(I,J-1) .AND. ETU(I,J-1).GT.PTR ) THEN
+                        PTR => ETU(I,J-1)
                     END IF
 
                     IF( (PTR-ETU(I,J)) .GT. PRESET*2.0 ) THEN
