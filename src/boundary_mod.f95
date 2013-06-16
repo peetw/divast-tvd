@@ -2,6 +2,30 @@ MODULE boundary
 
     IMPLICIT NONE
 
+    INTEGER :: NET1, NET2, NET3, NET4, NET8, NET9, &
+    &          NQX1, NQX2, NQX8, NQX9, NQY1, NQY2, NQY8, NQY9, &
+    &          NQM9, NCUL, NDATASET, NUMDATAM
+    INTEGER, DIMENSION(:), ALLOCATABLE :: IET1MIN,IET1MAX,JET1MIN,JET1MAX, &
+    &                                     IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF, &
+    &                                     IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF, &
+    &                                     IET4MIN,IET4MAX,JET4MIN,JET4MAX, &
+    &                                     IET8MIN,IET8MAX,JET8MIN,JET8MAX,IET8REF,JET8REF, &
+    &                                     IET9MIN,IET9MAX,JET9MIN,JET9MAX,NET9DATA, &
+    &                                     IQX1MIN,IQX1MAX,JQX1MIN,JQX1MAX, &
+    &                                     IQX2MIN,IQX2MAX,JQX2MIN,JQX2MAX,IQX2REF,JQX2REF, &
+    &                                     IQX8MIN,IQX8MAX,JQX8MIN,JQX8MAX,IQX8REF,JQX8REF, &
+    &                                     IQX9MIN,IQX9MAX,JQX9MIN,JQX9MAX,NQX9DATA, &
+    &                                     IQY1MIN,IQY1MAX,JQY1MIN,JQY1MAX, &
+    &                                     IQY2MIN,IQY2MAX,JQY2MIN,JQY2MAX,IQY2REF,JQY2REF, &
+    &                                     IQY8MIN,IQY8MAX,JQY8MIN,JQY8MAX,IQY8REF,JQY8REF, &
+    &                                     IQY9MIN,IQY9MAX,JQY9MIN,JQY9MAX,NQY9DATA, &
+    &                                     IQM9MIN,IQM9MAX,JQM9MIN,JQM9MAX,NQM9DATA, &
+    &                                     IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2, &
+    &                                     NUMDATA
+
+    REAL, DIMENSION(:), ALLOCATABLE :: ET10, ET1M, ET1T, ET4WEIR, QX1, QY1, CULLOSS, CULAREA
+    REAL, DIMENSION(:,:), ALLOCATABLE :: TDATA, VDATA
+
 CONTAINS
 
 ! ------------------------------------------------------------------------------
@@ -37,53 +61,16 @@ CONTAINS
 !!  OUTPUT: ET,QX,QY,QM
 !!
 !! ------------------------------------------------------------------------------
-    SUBROUTINE HYDBND( IMAX, JMAX, TIME, DX, PRESET, H, ET, QX, QY, QM,                &
-    &                  NET1,IET1MIN,IET1MAX,JET1MIN,JET1MAX,ET10,ET1M,ET1T,            &
-    &                  NET2,IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF,           &
-    &                  NET3,IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF,           &
-    &                  NET4,IET4MIN,IET4MAX,JET4MIN,JET4MAX,ET4WEIR,                   &
-    &                  NET8,IET8MIN,IET8MAX,JET8MIN,JET8MAX,IET8REF,JET8REF,           &
-    &                  NET9,IET9MIN,IET9MAX,JET9MIN,JET9MAX,NET9DATA,                  &
-    &                  NQX1,IQX1MIN,IQX1MAX,JQX1MIN,JQX1MAX,QX1,                       &
-    &                  NQX2,IQX2MIN,IQX2MAX,JQX2MIN,JQX2MAX,IQX2REF,JQX2REF,           &
-    &                  NQX8,IQX8MIN,IQX8MAX,JQX8MIN,JQX8MAX,IQX8REF,JQX8REF,           &
-    &                  NQX9,IQX9MIN,IQX9MAX,JQX9MIN,JQX9MAX,NQX9DATA,                  &
-    &                  NQY1,IQY1MIN,IQY1MAX,JQY1MIN,JQY1MAX,QY1,                       &
-    &                  NQY2,IQY2MIN,IQY2MAX,JQY2MIN,JQY2MAX,IQY2REF,JQY2REF,           &
-    &                  NQY8,IQY8MIN,IQY8MAX,JQY8MIN,JQY8MAX,IQY8REF,JQY8REF,           &
-    &                  NQY9,IQY9MIN,IQY9MAX,JQY9MIN,JQY9MAX,NQY9DATA,                  &
-    &                  NQM9,IQM9MIN,IQM9MAX,JQM9MIN,JQM9MAX,NQM9DATA,                  &
-    &                  NCUL,IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2,CULLOSS,CULAREA,           &
-    &                  NDATASET,NUMDATAM,NUMDATA,TDATA,VDATA  )
+    SUBROUTINE HYDBND( IMAX, JMAX, TIME, DX, PRESET, H, ET, QX, QY, QM )
+
         IMPLICIT NONE
 
-        INTEGER,INTENT(IN) ::   IMAX,JMAX,  NET1,NET2,NET3,NET4,NET8,NET9,  NQX1,NQX2,NQX8,NQX9,        &
-    &                           NQY1,NQY2,NQY8,NQY9,  NQM9,NCUL,  NDATASET,NUMDATAM
-        REAL(4),INTENT(IN) ::   TIME, DX, PRESET, H(IMAX,JMAX)
-        REAL(4),INTENT(INOUT):: ET(IMAX,JMAX), QX(IMAX,JMAX), QY(IMAX,JMAX), QM(IMAX,JMAX)
-        REAL(4),INTENT(IN) ::   ET10(NET1),ET1M(NET1),ET1T(NET1),QX1(NQX1),QY1(NQY1),       &
-    &                           ET4WEIR(NET4),                                              &
-    &                           CULLOSS(NCUL),CULAREA(NCUL),                                &
-    &                           TDATA(NDATASET,NUMDATAM),VDATA(NDATASET,NUMDATAM)
-        INTEGER,INTENT(IN) :: IET1MIN(NET1),IET1MAX(NET1),JET1MIN(NET1),JET1MAX(NET1),                    &
-    &                         IQX1MIN(NQX1),IQX1MAX(NQX1),JQX1MIN(NQX1),JQX1MAX(NQX1),                    &
-    &                         IQY1MIN(NQY1),IQY1MAX(NQY1),JQY1MIN(NQY1),JQY1MAX(NQY1),                    &
-    &               IET2MIN(NET2),IET2MAX(NET2),JET2MIN(NET2),JET2MAX(NET2),IET2REF(NET2),JET2REF(NET2),    &
-    &               IQX2MIN(NQX2),IQX2MAX(NQX2),JQX2MIN(NQX2),JQX2MAX(NQX2),IQX2REF(NQX2),JQX2REF(NQX2),    &
-    &               IQY2MIN(NQY2),IQY2MAX(NQY2),JQY2MIN(NQY2),JQY2MAX(NQY2),IQY2REF(NQY2),JQY2REF(NQY2),    &
-    &               IET3MIN(NET3),IET3MAX(NET3),JET3MIN(NET3),JET3MAX(NET3),IET3REF(NET3),JET3REF(NET3),    &
-    &               IET4MIN(NET4),IET4MAX(NET4),JET4MIN(NET4),JET4MAX(NET4),                                &
-    &               IET8MIN(NET8),IET8MAX(NET8),JET8MIN(NET8),JET8MAX(NET8),IET8REF(NET8),JET8REF(NET8),    &
-    &               IQX8MIN(NQX8),IQX8MAX(NQX8),JQX8MIN(NQX8),JQX8MAX(NQX8),IQX8REF(NQX8),JQX8REF(NQX8),    &
-    &               IQY8MIN(NQY8),IQY8MAX(NQY8),JQY8MIN(NQY8),JQY8MAX(NQY8),IQY8REF(NQY8),JQY8REF(NQY8),    &
-    &               IET9MIN(NET9),IET9MAX(NET9),JET9MIN(NET9),JET9MAX(NET9),NET9DATA(NET9),                 &
-    &               IQX9MIN(NQX9),IQX9MAX(NQX9),JQX9MIN(NQX9),JQX9MAX(NQX9),NQX9DATA(NQX9),                 &
-    &               IQY9MIN(NQY9),IQY9MAX(NQY9),JQY9MIN(NQY9),JQY9MAX(NQY9),NQY9DATA(NQY9),                 &
-    &               IQM9MIN(NQM9),IQM9MAX(NQM9),JQM9MIN(NQM9),JQM9MAX(NQM9),NQM9DATA(NQM9),                 &
-    &               IQMCUL1(NCUL),JQMCUL1(NCUL),IQMCUL2(NCUL),JQMCUL2(NCUL),                                &
-    &               NUMDATA(NDATASET)
+        INTEGER, INTENT(IN) :: IMAX, JMAX
+        REAL(4), INTENT(IN) :: TIME, DX, PRESET, H(IMAX,JMAX)
+        REAL(4), DIMENSION(IMAX,JMAX), INTENT(INOUT) :: ET, QX, QY, QM
 
-        INTEGER N, I, J, ITMP, JTMP !< Local variables
+        ! Local variables
+        INTEGER N, I, J, ITMP, JTMP
         REAL(4) TTMP
 
         !BOUNDARY B.C. FOR ET

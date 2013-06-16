@@ -28,11 +28,12 @@ CONTAINS
 
         INTEGER,INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
         REAL(4),INTENT(IN) :: PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF
-        LOGICAL(1),INTENT(IN) :: IWET(IMAX,JMAX), IALL(IMAX,JMAX)
-        REAL(4),INTENT(IN) :: VARCHZ(IMAX,JMAX), QM(IMAX,JMAX), H(IMAX,JMAX), ETL(IMAX,JMAX)
-        REAL(4),INTENT(INOUT) :: QXL(IMAX,JMAX), QYL(IMAX,JMAX)
-        LOGICAL(1),INTENT(OUT) :: IACT(IMAX,JMAX)
-        REAL(4),INTENT(OUT) :: ETU(IMAX,JMAX), QXU(IMAX,JMAX), QYU(IMAX,JMAX)
+        LOGICAL(1),DIMENSION(IMAX,JMAX),INTENT(IN) :: IWET, IALL
+        REAL(4),DIMENSION(IMAX,JMAX),INTENT(IN) :: VARCHZ, QM, H
+
+        LOGICAL(1),DIMENSION(IMAX,JMAX),INTENT(OUT) :: IACT
+        REAL(4),DIMENSION(IMAX,JMAX),INTENT(OUT) :: ETL, QXL, QYL, ETU, QXU, QYU
+
 
         ! LOCAL VARIABLES
         INTEGER I, IM1, IP1, J
@@ -40,6 +41,7 @@ CONTAINS
         REAL(4),ALLOCATABLE :: CHZ(:,:), EDV(:,:), DP(:,:), FX(:,:), FY(:,:), ETM(:,:), QXM(:,:), QYM(:,:)
         ALLOCATE( CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
     &             ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
+
 
         ! =========================================
         ! See pages 40-44 of ENT722 Section 1 notes
@@ -54,32 +56,43 @@ CONTAINS
         DTCORI = DT * 3.1415926 * SIN(ANGLAT * 3.1415926 / 180.0) / 21600.0
         DET = SSLOPE * DX
 
+        ! RESET VARIABLES (ETU,QXU,QYU ARE INITIAL VALUES IF IALL=T, IWET=F AND HYDBND DOES NOT CHANGE THEM)
+        DO J = 1, JMAX
+            DO I = 1, IMAX
+                IF( IALL(I,J) ) THEN
+                    ETL(I,J) = ETU(I,J)
+                    QXL(I,J) = QXU(I,J)
+                    QYL(I,J) = QYU(I,J)
+                END IF
+            END DO
+        END DO
+
         ! -------------- PREDICTOR STEP --------------
         DO J = 1, JMAX
-        DO I = 1, IMAX
-            IF( IALL(I,J) ) THEN        !DRYING CHECK
-                DP(I,J) = H(I,J) + ETL(I,J)
-                IF( DP(I,J) .GT. PRESET ) THEN
-                    IACT(I,J) = .TRUE.
-                ELSE
-                    IACT(I,J) = .FALSE.
-                    QXL(I,J) = 0.0
-                    QYL(I,J) = 0.0
+            DO I = 1, IMAX
+                IF( IALL(I,J) ) THEN        !DRYING CHECK
+                    DP(I,J) = H(I,J) + ETL(I,J)
+                    IF( DP(I,J) .GT. PRESET ) THEN
+                        IACT(I,J) = .TRUE.
+                    ELSE
+                        IACT(I,J) = .FALSE.
+                        QXL(I,J) = 0.0
+                        QYL(I,J) = 0.0
+                    END IF
                 END IF
-            END IF
-        END DO
+            END DO
         END DO
 
         DO J = 1, JMAX
-        DO I = 2, IMAX-1
-            IM1 = I - 1
-            IP1 = I + 1
-            IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
-                IF( (.NOT.IACT(IM1,J)) .OR. (.NOT.IACT(IP1,J)) ) THEN
-                    QXL(I,J) = 0.0
+            DO I = 2, IMAX-1
+                IM1 = I - 1
+                IP1 = I + 1
+                IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
+                    IF( (.NOT.IACT(IM1,J)) .OR. (.NOT.IACT(IP1,J)) ) THEN
+                        QXL(I,J) = 0.0
+                    END IF
                 END IF
-            END IF
-        END DO
+            END DO
         END DO
 
         CALL CHEZY( IMAX, JMAX, PRESET, DP, QXL, QYL, VARCHZ, NFLCHZ, CHZ )  !CALCULATE CHEZY VALUE
@@ -88,94 +101,94 @@ CONTAINS
 
 
         DO J = 2, JMAX - 1
-        DO I = 2, IMAX - 1
-            IP1 = I + 1
-            IM1 = I - 1
-            IF( IWET(I,J) ) THEN
-            IF( IACT(I,J) ) THEN
-                ! ACTIVE POINTS
-                IF( IACT(IP1,J) .AND. IACT(IM1,J) )  THEN
+            DO I = 2, IMAX - 1
+                IP1 = I + 1
+                IM1 = I - 1
+                IF( IWET(I,J) ) THEN
+                IF( IACT(I,J) ) THEN
+                    ! ACTIVE POINTS
+                    IF( IACT(IP1,J) .AND. IACT(IM1,J) )  THEN
 
-                    ! Advective acceleration and coriolis force - X direction
-                    QXM(I,J) = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J)) + DTCORI*QYL(I,J)
+                        ! Advective acceleration and coriolis force - X direction
+                        QXM(I,J) = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J)) + DTCORI*QYL(I,J)
 
-                    ! Pressure gradient (water slope) - X direction
-                    TTMP = ETL(IP1,J) - ETL(I,J)
+                        ! Pressure gradient (water slope) - X direction
+                        TTMP = ETL(IP1,J) - ETL(I,J)
 
-                    IF( (DP(I,J).LT.PRESES .OR. DP(IP1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
-                        QXM(I,J) = QXM(I,J) - HDTDXG*(DP(I,J)+DP(IP1,J))*SIGN(DET,TTMP)
+                        IF( (DP(I,J).LT.PRESES .OR. DP(IP1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
+                            QXM(I,J) = QXM(I,J) - HDTDXG*(DP(I,J)+DP(IP1,J))*SIGN(DET,TTMP)
+                        ELSE
+                            QXM(I,J) = QXM(I,J) - HDTDXG*(DP(I,J)+DP(IP1,J))*TTMP
+                        END IF
+
+                        ! Bed friction - X direction
+                        TTMP = DTG*SQRT(QXL(I,J)**2+QYL(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
+
+                        IF(TTMP .LT. 0.3) THEN
+                            QXM(I,J) = QXM(I,J) - TTMP*QXL(I,J)     !EXPLICIT SCHEME FOR BED FRICTION TERM
+                        ELSE
+                            QXM(I,J) = QXM(I,J) / (1.0+TTMP)        !SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
+                        END IF
+
+                        ! Turbulence - X direction
+                        QXM(I,J) = QXM(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
+
                     ELSE
-                        QXM(I,J) = QXM(I,J) - HDTDXG*(DP(I,J)+DP(IP1,J))*TTMP
+                        QXM(I,J) = 0.0
                     END IF
 
-                    ! Bed friction - X direction
-                    TTMP = DTG*SQRT(QXL(I,J)**2+QYL(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
+                    ! Advective acceleration - Y direction
+                    QYM(I,J) = QYL(I,J) - DTDXBETA*(FY(IP1,J)-FY(I,J))
 
-                    IF(TTMP .LT. 0.3) THEN
-                        QXM(I,J) = QXM(I,J) - TTMP*QXL(I,J)     !EXPLICIT SCHEME FOR BED FRICTION TERM
-                    ELSE
-                        QXM(I,J) = QXM(I,J) / (1.0+TTMP)        !SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
-                    END IF
+                    ! Turbulence - Y direction
+                    QYM(I,J) = QYM(I,J) + DT/(DX*DX)*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
 
-                    ! Turbulence - X direction
-                    QXM(I,J) = QXM(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
-
+                    ! Continuity equation - X direction
+                    ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
                 ELSE
-                    QXM(I,J) = 0.0
+                    ! INACTIVE POINTS
+                    ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
+                    QXM(I,J) = QXL(I,J)
+                    QYM(I,J) = QYL(I,J)
                 END IF
-
-                ! Advective acceleration - Y direction
-                QYM(I,J) = QYL(I,J) - DTDXBETA*(FY(IP1,J)-FY(I,J))
-
-                ! Turbulence - Y direction
-                QYM(I,J) = QYM(I,J) + DT/(DX*DX)*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
-
-                ! Continuity equation - X direction
-                ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
-            ELSE
-                ! INACTIVE POINTS
-                ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
-                QXM(I,J) = QXL(I,J)
-                QYM(I,J) = QYL(I,J)
-            END IF
-            END IF
-        END DO
+                END IF
+            END DO
         END DO
 
 
         ! -------------- CORRECTOR STEP --------------
         ! INTRODUCE B.C.
         DO J = 1, JMAX
-        DO I = 1, IMAX
-            IF( (.NOT.IWET(I,J)) .AND. IALL(I,J) )  THEN
-                ETM(I,J) = ETL(I,J)
-                QXM(I,J) = QXL(I,J)
-                QYM(I,J) = QYL(I,J)
-            END IF
-        END DO
-        END DO
-
-        DO J = 1, JMAX
-        DO I = 1, IMAX
-            IF( IALL(I,J) ) THEN
-                DP(I, J) = H(I, J) + ETM(I, J)
-                IF( IACT(I,J) .AND. DP(I,J).LT.PRESET ) THEN
-                    IACT(I,J) = .FALSE.
-                    QXM(I,J) = 0.0
-                    QYM(I,J) = 0.0
+            DO I = 1, IMAX
+                IF( (.NOT.IWET(I,J)) .AND. IALL(I,J) )  THEN
+                    ETM(I,J) = ETL(I,J)
+                    QXM(I,J) = QXL(I,J)
+                    QYM(I,J) = QYL(I,J)
                 END IF
-            END IF
-        END DO
+            END DO
         END DO
 
         DO J = 1, JMAX
-        DO I = 2, IMAX-1
-            IM1 = I - 1
-            IP1 = I + 1
-            IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
-                IF( (.NOT.IACT(IM1,J)) .OR. (.NOT.IACT(IP1,J)) )  QXM(I,J) = 0.0
-            END IF
+            DO I = 1, IMAX
+                IF( IALL(I,J) ) THEN
+                    DP(I, J) = H(I, J) + ETM(I, J)
+                    IF( IACT(I,J) .AND. DP(I,J).LT.PRESET ) THEN
+                        IACT(I,J) = .FALSE.
+                        QXM(I,J) = 0.0
+                        QYM(I,J) = 0.0
+                    END IF
+                END IF
+            END DO
         END DO
+
+        DO J = 1, JMAX
+            DO I = 2, IMAX-1
+                IM1 = I - 1
+                IP1 = I + 1
+                IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
+                    IF( (.NOT.IACT(IM1,J)) .OR. (.NOT.IACT(IP1,J)) )  QXM(I,J) = 0.0
+                END IF
+            END DO
         END DO
 
         CALL CHEZY(IMAX, JMAX, PRESET, DP, QXM, QYM, VARCHZ, NFLCHZ, CHZ)  !CALCULATE CHEZY VALUE
@@ -184,69 +197,69 @@ CONTAINS
 
 
         DO J = 2, JMAX - 1
-        DO I = 2, IMAX - 1
-            IM1 = I - 1
-            IP1 = I + 1
-            IF( IWET(I,J) ) THEN
-                IF( IACT(I,J) ) THEN
-                    ! ACTIVE POINTS
-                    IF( IACT(IM1,J) .AND. IACT(IP1,J) )  THEN
+            DO I = 2, IMAX - 1
+                IM1 = I - 1
+                IP1 = I + 1
+                IF( IWET(I,J) ) THEN
+                    IF( IACT(I,J) ) THEN
+                        ! ACTIVE POINTS
+                        IF( IACT(IM1,J) .AND. IACT(IP1,J) )  THEN
 
-                        ! Advective acceleration and coriolis force - X direction
-                        QXU(I,J) = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(IM1,J)) + DTCORI*QYM(I,J)
+                            ! Advective acceleration and coriolis force - X direction
+                            QXU(I,J) = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(IM1,J)) + DTCORI*QYM(I,J)
 
-                        ! Pressure gradient (water slope) - X direction
-                        TTMP = ETM(I,J) - ETM(IM1,J)
+                            ! Pressure gradient (water slope) - X direction
+                            TTMP = ETM(I,J) - ETM(IM1,J)
 
-                        IF( (DP(I,J).LT.PRESES .OR. DP(IM1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
-                            QXU(I,J) = QXU(I,J) - HDTDXG*(DP(I,J)+DP(IM1,J))*SIGN(DET,TTMP)
+                            IF( (DP(I,J).LT.PRESES .OR. DP(IM1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
+                                QXU(I,J) = QXU(I,J) - HDTDXG*(DP(I,J)+DP(IM1,J))*SIGN(DET,TTMP)
+                            ELSE
+                                QXU(I,J) = QXU(I,J) - HDTDXG*(DP(I,J)+DP(IM1,J))*TTMP
+                            END IF
+
+                            ! Bed friction - X direction
+                            TTMP = DTG*SQRT(QXM(I,J)**2+QYM(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
+
+                            IF(TTMP .LT. 0.3) THEN
+                                QXU(I,J) = QXU(I,J) - TTMP*QXM(I,J)
+                            ELSE
+                                QXU(I,J) = QXU(I,J) / (1.0+TTMP)
+                            END IF
+
+                            ! Turbulence - X direction
+                            QXU(I,J) = QXU(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QXM(I,J)-QXM(IM1,J))
+
                         ELSE
-                            QXU(I,J) = QXU(I,J) - HDTDXG*(DP(I,J)+DP(IM1,J))*TTMP
+                            QXU(I,J) = 0.0
                         END IF
 
-                        ! Bed friction - X direction
-                        TTMP = DTG*SQRT(QXM(I,J)**2+QYM(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
+                        ! Advective acceleration - Y direction
+                        QYU(I,J) = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(IM1,J))
 
-                        IF(TTMP .LT. 0.3) THEN
-                            QXU(I,J) = QXU(I,J) - TTMP*QXM(I,J)
-                        ELSE
-                            QXU(I,J) = QXU(I,J) / (1.0+TTMP)
-                        END IF
+                        ! Turbulence - Y direction
+                        QYU(I,J) = QYU(I,J) + DT/(DX*DX)*EDV(I,J)*(QXM(I,J)-QXM(IM1,J))
 
-                        ! Turbulence - X direction
-                        QXU(I,J) = QXU(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QXM(I,J)-QXM(IM1,J))
+                        ! Continuity equation - X direction
+                        ETU(I,J) = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
 
+
+                        ! Final value = 1/2 * (predictor + corrector)
+                        QXU(I,J) = 0.5 * ( QXM(I,J) + QXU(I,J) )
+                        QYU(I,J) = 0.5 * ( QYM(I,J) + QYU(I,J) )
+                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETU(I,J) )
                     ELSE
-                        QXU(I,J) = 0.0
+                        ! INACTIVE POINTS
+                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J)-DTDX*(QXM(I,J)-QXM(IM1,J))+HDT*QM(I,J) )
+                        QXU(I,J) = 0.5 * ( QXM(I,J) + QXL(I,J) )
+                        QYU(I,J) = 0.5 * ( QYM(I,J) + QYL(I,J) )
                     END IF
-
-                    ! Advective acceleration - Y direction
-                    QYU(I,J) = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(IM1,J))
-
-                    ! Turbulence - Y direction
-                    QYU(I,J) = QYU(I,J) + DT/(DX*DX)*EDV(I,J)*(QXM(I,J)-QXM(IM1,J))
-
-                    ! Continuity equation - X direction
-                    ETU(I,J) = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
-
-
-                    ! Final value = 1/2 * (predictor + corrector)
-                    QXU(I,J) = 0.5 * ( QXM(I,J) + QXU(I,J) )
-                    QYU(I,J) = 0.5 * ( QYM(I,J) + QYU(I,J) )
-                    ETU(I,J) = 0.5 * ( ETM(I,J) + ETU(I,J) )
-                ELSE
-                    ! INACTIVE POINTS
-                    ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J)-DTDX*(QXM(I,J)-QXM(IM1,J))+HDT*QM(I,J) )
-                    QXU(I,J) = 0.5 * ( QXM(I,J) + QXL(I,J) )
-                    QYU(I,J) = 0.5 * ( QYM(I,J) + QYL(I,J) )
                 END IF
-            END IF
-        END DO
+            END DO
         END DO
 
 
         DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM )
-        RETURN
+
     END SUBROUTINE HYDMODX
 
 
@@ -265,14 +278,16 @@ CONTAINS
 ! ------------------------------------------------------------------------------
     SUBROUTINE HYDMODY( IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF, &
     &                   IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
+
         IMPLICIT NONE
+
         INTEGER,INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
         REAL(4),INTENT(IN) :: PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF
-        LOGICAL(1),INTENT(IN) :: IWET(IMAX,JMAX), IALL(IMAX,JMAX)
-        REAL(4),INTENT(IN) :: VARCHZ(IMAX,JMAX), QM(IMAX,JMAX), H(IMAX,JMAX), ETL(IMAX,JMAX)
-        REAL(4),INTENT(INOUT) :: QXL(IMAX,JMAX), QYL(IMAX,JMAX)
-        LOGICAL(1),INTENT(OUT) :: IACT(IMAX,JMAX)
-        REAL(4),INTENT(OUT) :: ETU(IMAX,JMAX), QXU(IMAX,JMAX), QYU(IMAX,JMAX)
+        LOGICAL(1),DIMENSION(IMAX,JMAX),INTENT(IN) :: IWET, IALL
+        REAL(4),DIMENSION(IMAX,JMAX),INTENT(IN) :: VARCHZ, QM, H
+
+        LOGICAL(1),DIMENSION(IMAX,JMAX),INTENT(OUT) :: IACT
+        REAL(4),DIMENSION(IMAX,JMAX),INTENT(OUT) :: ETL, QXL, QYL, ETU, QXU, QYU
 
 
         ! LOCAL VARIABLES
@@ -296,20 +311,31 @@ CONTAINS
         DTCORI = DT * 3.1415926 * SIN(ANGLAT * 3.1415926 / 180.0) / 21600.0
         DET = SSLOPE * DX
 
+        ! RESET VARIABLES (ETU,QXU,QYU ARE INITIAL VALUES IF IALL=T, IWET=F AND HYDBND DOES NOT CHANGE THEM)
+        DO J = 1, JMAX
+            DO I = 1, IMAX
+                IF( IALL(I,J) ) THEN
+                    ETL(I,J) = ETU(I,J)
+                    QXL(I,J) = QXU(I,J)
+                    QYL(I,J) = QYU(I,J)
+                END IF
+            END DO
+        END DO
+
         ! -------------- PREDICTOR STEP --------------
         DO J = 1, JMAX
-        DO I = 1, IMAX
-            IF( IALL(I,J) ) THEN
-                DP(I,J) = H(I,J) + ETL(I,J)
-                IF( DP(I,J) .GT. PRESET ) THEN
-                    IACT(I,J) = .TRUE.
-                ELSE
-                    IACT(I,J) = .FALSE.
-                    QXL(I,J) = 0.0
-                    QYL(I,J) = 0.0
+            DO I = 1, IMAX
+                IF( IALL(I,J) ) THEN
+                    DP(I,J) = H(I,J) + ETL(I,J)
+                    IF( DP(I,J) .GT. PRESET ) THEN
+                        IACT(I,J) = .TRUE.
+                    ELSE
+                        IACT(I,J) = .FALSE.
+                        QXL(I,J) = 0.0
+                        QYL(I,J) = 0.0
+                    END IF
                 END IF
-            END IF
-        END DO
+            END DO
         END DO
 
         DO J = 2, JMAX-1
@@ -384,26 +410,26 @@ CONTAINS
         ! -------------- CORRECTOR STEP --------------
         ! INTRODUCE B.C.
         DO J = 1, JMAX
-        DO I = 1, IMAX
-            IF( (.NOT.IWET(I,J)) .AND. IALL(I,J) )  THEN
-                ETM(I,J) = ETL(I,J)
-                QXM(I,J) = QXL(I,J)
-                QYM(I,J) = QYL(I,J)
-            END IF
-        END DO
+            DO I = 1, IMAX
+                IF( (.NOT.IWET(I,J)) .AND. IALL(I,J) )  THEN
+                    ETM(I,J) = ETL(I,J)
+                    QXM(I,J) = QXL(I,J)
+                    QYM(I,J) = QYL(I,J)
+                END IF
+            END DO
         END DO
 
         DO J = 1, JMAX
-        DO I = 1, IMAX
-            IF( IALL(I,J) ) THEN
-                DP(I,J) = H(I,J) + ETM(I,J)
-                IF( IACT(I,J) .AND. DP(I,J).LT.PRESET ) THEN
-                    IACT(I,J) = .FALSE.
-                    QXM(I,J) = 0.0
-                    QYM(I,J) = 0.0
+            DO I = 1, IMAX
+                IF( IALL(I,J) ) THEN
+                    DP(I,J) = H(I,J) + ETM(I,J)
+                    IF( IACT(I,J) .AND. DP(I,J).LT.PRESET ) THEN
+                        IACT(I,J) = .FALSE.
+                        QXM(I,J) = 0.0
+                        QYM(I,J) = 0.0
+                    END IF
                 END IF
-            END IF
-        END DO
+            END DO
         END DO
 
         DO J = 2, JMAX-1
@@ -484,7 +510,7 @@ CONTAINS
         END DO
 
         DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM )
-        RETURN
+
     END SUBROUTINE HYDMODY
 
 END MODULE hydmod
