@@ -30,13 +30,11 @@ PROGRAM DIVAST_TVD
         IMPLICIT NONE
 
         ! MAIN VARIABLES
-        CHARACTER(128) :: FILNAM
-
         LOGICAL(1) :: ALTER
         LOGICAL(1), DIMENSION(:,:), ALLOCATABLE :: IWET, IALL, IACT
 
         INTEGER :: I, J, IM1, IP1, JM1, JP1, IMAX, JMAX, &
-        &          N, NFLALT, NFLCHZ, NFLEDV, NFLTVD, NUMTSTEP, NUMOUT
+        &          NFLALT, NFLCHZ, NFLEDV, NFLTVD, NUMTSTEP, NUMOUT
         INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWETTMP
 
         REAL :: DX, DT, DTMIN, DTMAX, PRESET, PRESES, SSLOPE, ANGLAT, CRANT, BETA, EDCOEF, &
@@ -47,32 +45,22 @@ PROGRAM DIVAST_TVD
         REAL, POINTER :: PTR
 
 
-        ! BEGIN TIMING
-        CALL SYSTEM_CLOCK( MSEC_START )
-
         ! GET INPUT FILENAME FROM COMMAND LINE
         IF( COMMAND_ARGUMENT_COUNT() .EQ. 1 ) THEN
-            CALL GET_COMMAND_ARGUMENT(1, FILNAM)
+            CALL GET_COMMAND_ARGUMENT(1, INFILE)
         ELSE
             WRITE (*,*) 'SYNTAX: ./PROGRAM_NAME <INPUT_FILENAME>'
             STOP
         END IF
 
-        ! OPEN INPUT FILES
-        CALL READ_FILENAMES( FILNAM )
+        ! BEGIN TIMING
+        CALL SYSTEM_CLOCK( MSEC_START )
 
-        ! OPEN FILES FOR OUTPUT
-        N = LEN_TRIM(FILNAM)
-        IF(N .GT. 4) THEN
-            IF(FILNAM((N-3):(N-3)).EQ.'.') THEN
-                FILNAM = FILNAM(:N-4)
-                N = INDEX(FILNAM, '/', .TRUE.)
-                FILNAM = FILNAM(N:)
-            END IF
-        END IF
+        ! OPEN INPUT FILES
+        CALL READ_FILENAMES( INFILE )
 
         ! MAIN OUTPUT FILE
-        OPEN(UNIT = 13, FILE='out/'//TRIM(FILNAM)//'_UVE.dat', ACCESS='SEQUENTIAL')
+        OPEN(UNIT = 13, FILE='out/'//TRIM(INFILE)//'_UVE.dat', ACCESS='SEQUENTIAL')
 
 
 ! ------------------------------------------------------------------------------
@@ -129,7 +117,7 @@ PROGRAM DIVAST_TVD
         CALL READ_MONIT( 24, NMONIT, TMONIT, IMONIT, JMONIT )
 
         IF( NMONIT .NE. 0 ) THEN
-            OPEN(UNIT = 12, FILE='out/'//TRIM(FILNAM)//'_LST.dat', STATUS = 'UNKNOWN')
+            OPEN(UNIT = 12, FILE='out/'//TRIM(INFILE)//'_LST.dat', STATUS = 'UNKNOWN')
             CALL OUTPUT_MONIT(12, IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY)
         END IF
 

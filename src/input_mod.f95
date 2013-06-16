@@ -2,6 +2,8 @@ MODULE input
 
     IMPLICIT NONE
 
+    CHARACTER(128) :: INFILE
+
 CONTAINS
 
     ! Read in filenames
@@ -13,7 +15,7 @@ CONTAINS
         CHARACTER(LEN=*), INTENT(IN) :: file
 
         ! Local variables
-        INTEGER :: i, ierr
+        INTEGER :: i, ierr, N
         CHARACTER(64) :: filename
 
         ! Open main file that contains the names of the input files
@@ -34,6 +36,16 @@ CONTAINS
                 STOP
             END IF
         END DO
+
+        ! GET INPUT FILE BASENAME
+        N = LEN_TRIM(INFILE)
+        IF(N .GT. 4) THEN
+            IF(INFILE((N-3):(N-3)).EQ.'.') THEN
+                INFILE = INFILE(:N-4)
+                N = INDEX(INFILE, '/', .TRUE.)
+                INFILE = INFILE(N:)
+            END IF
+        END IF
 
         ! Close file
         CLOSE(11)
