@@ -2,6 +2,8 @@ MODULE input
 
     IMPLICIT NONE
 
+    CHARACTER(128) :: INFILE
+
 CONTAINS
 
     ! Read in filenames
@@ -13,7 +15,7 @@ CONTAINS
         CHARACTER(LEN=*), INTENT(IN) :: file
 
         ! Local variables
-        INTEGER :: i, ierr
+        INTEGER :: i, ierr, N
         CHARACTER(64) :: filename
 
         ! Open main file that contains the names of the input files
@@ -34,6 +36,16 @@ CONTAINS
                 STOP
             END IF
         END DO
+
+        ! GET INPUT FILE BASENAME
+        N = LEN_TRIM(INFILE)
+        IF(N .GT. 4) THEN
+            IF(INFILE((N-3):(N-3)).EQ.'.') THEN
+                INFILE = INFILE(:N-4)
+                N = INDEX(INFILE, '/', .TRUE.)
+                INFILE = INFILE(N:)
+            END IF
+        END IF
 
         ! Close file
         CLOSE(11)
@@ -306,7 +318,7 @@ CONTAINS
 
 
     ! READ IN DOMAIN DESCRIPTION
-    SUBROUTINE read_domain( FLUNIT, IMAX, JMAX, IWET, IWETTMP )
+    SUBROUTINE read_domain( FLUNIT, IMAX, JMAX, IWET, IALL )
 
         IMPLICIT NONE
 
@@ -314,13 +326,14 @@ CONTAINS
         INTEGER, INTENT(IN) :: FLUNIT, IMAX, JMAX
 
         ! OUPUT VARIABLES
-        LOGICAL(1), INTENT(OUT), ALLOCATABLE, DIMENSION(:,:) :: IWET
-        INTEGER, INTENT(OUT), ALLOCATABLE, DIMENSION(:,:) :: IWETTMP
+        LOGICAL(1), INTENT(OUT), ALLOCATABLE, DIMENSION(:,:) :: IWET, IALL
 
-        ! Local variables
-        INTEGER :: I, J
+        ! LOCAL VARIABLES
+        INTEGER :: I, J, IM1, IP1, JM1, JP1
+        INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWETTMP
 
-        ALLOCATE( IWET(IMAX,JMAX), IWETTMP(IMAX,JMAX) )
+        ! ALLOCATE ARRAYS
+        ALLOCATE( IWET(IMAX,JMAX), IWETTMP(IMAX,JMAX), IALL(IMAX,JMAX) )
 
 
         WRITE(*,*) 'READING DOMAIN DESCRIPTION ...'
@@ -341,7 +354,25 @@ CONTAINS
         END DO
         END DO
 
-        ! Close file
+        ! DEALLOCATE TMP
+        DEALLOCATE( IWETTMP )
+
+        ! DETERMINE IALL, WHICH INCLUDES BOTH INNER DOMAIN AND BOUNDARY
+        DO J = 1, JMAX
+            DO I = 1, IMAX
+                IM1 = MAX( 1, I-1 )
+                IP1 = MIN( IMAX, I+1 )
+                JM1 = MAX( 1, J-1 )
+                JP1 = MIN( JMAX, J+1 )
+                IF( IWET(I,J) .OR. IWET(IM1,J) .OR. IWET(IP1,J) .OR. IWET(I,JM1) .OR. IWET(I,JP1) )  THEN
+                    IALL(I,J) = .TRUE.
+                ELSE
+                    IALL(I,J) = .FALSE.
+                END IF
+            END DO
+        END DO
+
+        ! CLOSE FILE
         CLOSE(FLUNIT)
 
     END SUBROUTINE read_domain

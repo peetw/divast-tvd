@@ -6,6 +6,8 @@
 *.dat
 *.log
 *.tmp
+callgrind.*
+perf.*
 bak/
 bin/
 debug/
