@@ -40,12 +40,12 @@ CONTAINS
 
     ! OUTPUT DATA FOR WHOLE DOMAIN
     SUBROUTINE OUTPUT_DOMAIN( FLUNIT, IMAX, JMAX, NUMOUT, NUMTSTEP, TIME, DX, &
-    &                         IWETTMP, H, ETU, QXU, QYU, TAUX, TAUY )
+    &                         IWET, H, ETU, QXU, QYU, TAUX, TAUY )
 
         IMPLICIT NONE
 
         INTEGER, INTENT(IN) :: FLUNIT, IMAX, JMAX, NUMOUT, NUMTSTEP
-        INTEGER, DIMENSION(IMAX,JMAX), INTENT(IN) :: IWETTMP
+        LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET
         REAL, INTENT(IN) :: TIME, DX
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: H, ETU, QXU, QYU, TAUX, TAUY
 
@@ -70,8 +70,8 @@ CONTAINS
         DO J = 1, JMAX
             WRITE(FLUNIT,*)
             DO I = 1, IMAX
-                WRITE(FLUNIT,'(8(ES11.4,1X),I3)') (I-1)*DX, (J-1)*DX, H(I,J), ETU(I,J), &
-    &                         QXU(I,J), QYU(I,J), TAUX(I,J), TAUY(I,J), IWETTMP(I,J)
+                WRITE(FLUNIT,'(8(ES11.4,1X),L3)') (I-1)*DX, (J-1)*DX, H(I,J), ETU(I,J), &
+    &                         QXU(I,J), QYU(I,J), TAUX(I,J), TAUY(I,J), IWET(I,J)
             END DO
         END DO
 
@@ -79,12 +79,12 @@ CONTAINS
 
 
     ! OUTPUT MAXIMUM VALUES OVER SIMULATION DURATION
-    SUBROUTINE OUTPUT_MAXVALS( FLUNIT, IMAX, JMAX, DX, IWETTMP, H, ETMAX, UVMAX, TAUMAX )
+    SUBROUTINE OUTPUT_MAXVALS( FLUNIT, IMAX, JMAX, DX, IWET, H, ETMAX, UVMAX, TAUMAX )
 
         IMPLICIT NONE
 
         INTEGER, INTENT(IN) :: FLUNIT, IMAX, JMAX
-        INTEGER, DIMENSION(IMAX,JMAX), INTENT(IN) :: IWETTMP
+        LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET
         REAL, INTENT(IN) :: DX
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: H, ETMAX, UVMAX, TAUMAX
 
@@ -97,7 +97,7 @@ CONTAINS
         WRITE(FLUNIT,*) 'ZONE T="MaxE",I=',IMAX, 'J=',JMAX, 'F=POINT'
         DO J = 1, JMAX
             DO I = 1, IMAX
-                WRITE(FLUNIT,'(4(2X,ES11.4),I4)') (I-1)*DX, (J-1)*DX, H(I,J), ETMAX(I,J), IWETTMP(I,J)
+                WRITE(FLUNIT,'(4(2X,ES11.4),L4)') (I-1)*DX, (J-1)*DX, H(I,J), ETMAX(I,J), IWET(I,J)
             END DO
         END DO
 
@@ -107,7 +107,7 @@ CONTAINS
         WRITE(FLUNIT,*) 'ZONE T="MaxVel",I=',IMAX, 'J=',JMAX, 'F=POINT'
         DO J = 1, JMAX
             DO I = 1, IMAX
-                WRITE(FLUNIT,'(3(2X,ES11.4),I4)') (I-1)*DX, (J-1)*DX, UVMAX(I,J), IWETTMP(I,J)
+                WRITE(FLUNIT,'(3(2X,ES11.4),L4)') (I-1)*DX, (J-1)*DX, UVMAX(I,J), IWET(I,J)
             END DO
         END DO
 
@@ -117,7 +117,7 @@ CONTAINS
         WRITE(FLUNIT,*) 'ZONE T="MaxTau",I=',IMAX, 'J=',JMAX, 'F=POINT'
         DO J = 1, JMAX
             DO I = 1, IMAX
-                WRITE(FLUNIT,'(3(2X,ES11.4),I4)') (I-1)*DX, (J-1)*DX, TAUMAX(I,J), IWETTMP(I,J)
+                WRITE(FLUNIT,'(3(2X,ES11.4),L4)') (I-1)*DX, (J-1)*DX, TAUMAX(I,J), IWET(I,J)
             END DO
         END DO
 
