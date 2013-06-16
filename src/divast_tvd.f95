@@ -305,11 +305,11 @@ PROGRAM DIVAST_TVD ! (ALL CHANGES FROM ORIGINAL CODE MARKED WITH: !!!)
 ! ------------------------------------------------------------------------------
         DO J = 1, JMAX
             DO I = 1, IMAX
-                IF( ETU(I,J).GT.ETMAX(I,J) ) THEN
-                    ETMAX(I,J) = ETU(I,J)
-                END IF
-
                 IF( IACT(I,J) ) THEN
+                    IF( ETU(I,J).GT.ETMAX(I,J) ) THEN
+                        ETMAX(I,J) = ETU(I,J)
+                    END IF
+
                     VELMAX = sqrt(QXU(I,J)*QXU(I,J) + QYU(I,J)*QYU(I,J)) / (H(I,J)+ETU(I,J))
                     IF( VELMAX .GT. UVMAX(I,J) ) THEN
                         UVMAX(I,J) = VELMAX
