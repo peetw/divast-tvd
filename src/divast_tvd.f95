@@ -142,15 +142,15 @@ PROGRAM DIVAST_TVD
         ! LABEL ALL THE ACTIVE CELLS (OR FIRST DRYING JUDGEMENT)
         !$OMP PARALLEL DO
         DO J = 1, JMAX
-        DO I = 1, IMAX
-            IF( IALL(I,J) ) THEN
-                IF( (H(I,J)+ETU(I,J)) .GT. PRESET ) THEN
-                    IACT(I, J) = .TRUE.
-                ELSE
-                    IACT(I, J) = .FALSE.
+            DO I = 1, IMAX
+                IF( IALL(I,J) ) THEN
+                    IF( (H(I,J)+ETU(I,J)) .GT. PRESET ) THEN
+                        IACT(I, J) = .TRUE.
+                    ELSE
+                        IACT(I, J) = .FALSE.
+                    END IF
                 END IF
-            END IF
-        END DO
+            END DO
         END DO
         !$OMP END PARALLEL DO
 
@@ -161,13 +161,13 @@ PROGRAM DIVAST_TVD
             VELMAX = 0.0
             !$OMP PARALLEL DO PRIVATE(I, J, TTMP) REDUCTION(max : VELMAX)
             DO J = 1, JMAX
-            DO I = 1, IMAX
-                IF( IACT(I,J) ) THEN
-                    TTMP = H(I,J) + ETU(I,J)
-                    TTMP = SQRT(9.81*TTMP) + SQRT(QXU(I,J)**2+QYU(I,J)**2)/TTMP
-                    VELMAX = MAX(TTMP, VELMAX)
-                END IF
-            END DO
+                DO I = 1, IMAX
+                    IF( IACT(I,J) ) THEN
+                        TTMP = H(I,J) + ETU(I,J)
+                        TTMP = SQRT(9.81*TTMP) + SQRT(QXU(I,J)**2+QYU(I,J)**2)/TTMP
+                        VELMAX = MAX(TTMP, VELMAX)
+                    END IF
+                END DO
             END DO
             !$OMP END PARALLEL DO
 
@@ -186,29 +186,29 @@ PROGRAM DIVAST_TVD
 
         ! WETTING JUDGEMENT
         DO J = 2, JMAX-1
-        DO I = 2, IMAX-1
-            IF( IWET(I,J) .AND. (.NOT.IACT(I,J)) )  THEN
-                !SEARCH FOR THE NEIGHBOURING WET CELL WITH HIGHEST WATER LEVEL
+            DO I = 2, IMAX-1
+                IF( IWET(I,J) .AND. (.NOT.IACT(I,J)) )  THEN
+                    ! SEARCH FOR THE NEIGHBOURING WET CELL WITH HIGHEST WATER LEVEL
                     PTR => ETU(I,J)
                     IF( IACT(I+1,J) .AND. ETU(I+1,J).GT.PTR ) THEN
                         PTR => ETU(I+1,J)
-                END IF
+                    END IF
                     IF( IACT(I-1,J) .AND. ETU(I-1,J).GT.PTR ) THEN
                         PTR => ETU(I-1,J)
-                END IF
+                    END IF
                     IF( IACT(I,J+1) .AND. ETU(I,J+1).GT.PTR ) THEN
                         PTR => ETU(I,J+1)
-                END IF
+                    END IF
                     IF( IACT(I,J-1) .AND. ETU(I,J-1).GT.PTR ) THEN
                         PTR => ETU(I,J-1)
-                END IF
+                    END IF
 
                     IF( (PTR-ETU(I,J)) .GT. PRESET*2.0 ) THEN
-                    ETU(I,J) = ETU(I,J) + PRESET
+                        ETU(I,J) = ETU(I,J) + PRESET
                         PTR = PTR - PRESET
+                    END IF
                 END IF
-            END IF
-        END DO
+            END DO
         END DO
 
         ! ALTERNATE THE OPERATORS
@@ -237,11 +237,11 @@ PROGRAM DIVAST_TVD
                     END IF
 
                     VELMAX = SQRT(QXU(I,J)*QXU(I,J) + QYU(I,J)*QYU(I,J)) / (H(I,J)+ETU(I,J))
-                IF( VELMAX .GT. UVMAX(I,J) ) THEN
-                    UVMAX(I,J) = VELMAX
+                    IF( VELMAX .GT. UVMAX(I,J) ) THEN
+                        UVMAX(I,J) = VELMAX
+                    END IF
                 END IF
-            END IF
-        END DO
+            END DO
         END DO
 
         ! OUTPUT MONITORING POINT DATA
