@@ -1,29 +1,25 @@
-MODULE turbulence
+MODULE TURBULENCE
 
     IMPLICIT NONE
 
+    REAL, DIMENSION(:,:), ALLOCATABLE :: EDV
+
 CONTAINS
 
-    SUBROUTINE EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QX, QY, CHZ, EDV )
+    SUBROUTINE EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QX, QY, CHZ )
 
         IMPLICIT NONE
 
-        ! Input variables
+        ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLEDV
-        LOGICAL(1), INTENT(IN) :: IACT(IMAX,JMAX)
-        REAL, INTENT(IN) :: EDCOEF, QX(IMAX,JMAX), QY(IMAX,JMAX), CHZ(IMAX,JMAX)
+        LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IACT
+        REAL, INTENT(IN) :: EDCOEF
+        REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: QX, QY, CHZ
 
-        ! Output variables
-        REAL, INTENT(OUT) :: EDV(IMAX,JMAX)
-
-        ! Local variables
+        ! LOCAL VARIABLES
         INTEGER :: I, J
-        REAL :: GSQRT
 
-        ! Set constants
-        GSQRT = sqrt(9.81)
-
-        ! Calculate eddy viscosity
+        ! CALCULATE EDDY VISCOSITY
         IF( NFLEDV .EQ. 1 ) THEN
             ! DEPTH AVERAGED EDDY VISCOSITY
             ! See Fischer 1979 p.107 (Mixing and dispersion in inland and coastal waters)
@@ -32,7 +28,7 @@ CONTAINS
             DO I = 2, IMAX-1
                 IF( IACT(I,J) ) THEN
                     ! e = edcoef * DP * shear-velocity ( shear vel = sqrt(tau_b / rho) = sqrt(grav*(u2+v2))/chz  )
-                    EDV(I,J) = ( EDCOEF * GSQRT * sqrt(QX(I,J)*QX(I,J) + QY(I,J)*QY(I,J)) ) / CHZ(I,J)
+                    EDV(I,J) = ( EDCOEF * sqrt(9.81) * sqrt(QX(I,J)*QX(I,J) + QY(I,J)*QY(I,J)) ) / CHZ(I,J)
                 END IF
             END DO
             END DO
@@ -42,4 +38,4 @@ CONTAINS
 
     END SUBROUTINE EDDY
 
-END MODULE turbulence
+END MODULE TURBULENCE

@@ -1,26 +1,26 @@
-MODULE chezy_bed
+MODULE ROUGHNESS
 
     IMPLICIT NONE
 
+    REAL :: RHO, GRAV
+    PARAMETER( RHO = 1000.0, GRAV = 9.81 )
+    REAL, DIMENSION(:,:), ALLOCATABLE :: CHZ, DP
+
 CONTAINS
 
-! ------------------------------------------------------------------------------
-!
-!       CALCULATE THE CHEZY VALUE
-!       INPUT: IMAX,JMAX,ACT,DP,UM,VM,VARCHZ
-!       OUTPUT:CHZ
-!
-! ------------------------------------------------------------------------------
-    SUBROUTINE CHEZY(IMAX, JMAX, PRESET, DP, QX, QY, VARCHZ, NFLCHZ, CHZ)
+    ! CALCULATE BED ROUGHNESS VALUES
+    SUBROUTINE CHEZY(IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QX, QY)
 
         IMPLICIT NONE
 
-        INTEGER,INTENT(IN) :: IMAX, JMAX, NFLCHZ
-        REAL(4),INTENT(IN) :: PRESET, DP(IMAX,JMAX),QX(IMAX,JMAX),QY(IMAX,JMAX),VARCHZ(IMAX,JMAX)
-        REAL(4),INTENT(OUT):: CHZ(IMAX,JMAX)
+        ! INPUT VARIABLES
+        INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ
+        REAL, INTENT(IN) :: PRESET
+        REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: VARCHZ, QX, QY
 
-        INTEGER I, J
-        REAL(4) RE, TTMP, CHZOLD
+        ! LOCAL VARIABLES
+        INTEGER :: I, J
+        REAL :: RE, TTMP, CHZOLD
 
         ! =========================================
         ! See pages 44-45 of ENT722 Section 1 notes
@@ -72,7 +72,7 @@ CONTAINS
             DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( DP(I,J) .GT. PRESET ) THEN  ! varchz = k = roughness height
-                    chz(i,j) = -18.0 * log10( varchz(i,j) / ( 12.0*dp(i,j) ) )  ! C = -18*log10(k/12DP)
+                    CHZ(I,J) = -18.0 * LOG10( VARCHZ(I,J) / ( 12.0*DP(I,J) ) )  ! C = -18*log10(k/12DP)
                     ! IMPORTANT: DP > k/12 otherwise C will be negative (applies to NFL3 as well)
                 END IF
             END DO
@@ -81,61 +81,56 @@ CONTAINS
     END SUBROUTINE CHEZY
 
 
-    ! Calculate bed shear stress in N/m^2
-    SUBROUTINE bed_shear( imax, jmax, nflchz, preset, h, et, qx, qy, varchz, taux, tauy, taumax )
+    ! CALCULATE BED SHEAR STRESS IN N/M^2
+    SUBROUTINE BED_SHEAR( IMAX, JMAX, NFLCHZ, PRESET, H, ETU, QXU, QYU, VARCHZ, TAUX, TAUY, TAUMAX )
 
         IMPLICIT NONE
 
-        ! Input variables
-        INTEGER, INTENT(IN) :: imax, jmax, nflchz
-        REAL, INTENT(IN) :: preset
-        REAL, INTENT(IN), DIMENSION(imax,jmax) :: h, et, qx, qy, varchz
+        ! INPUT VARIABLES
+        INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ
+        REAL, INTENT(IN) :: PRESET
+        REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: H, ETU, QXU, QYU, VARCHZ
 
-        ! Output variables
-        REAL, INTENT(OUT), DIMENSION(imax,jmax) :: taux, tauy, taumax
+        ! OUTPUT VARIABLES
+        REAL, DIMENSION(IMAX,JMAX), INTENT(OUT) :: TAUX, TAUY, TAUMAX
 
-        ! Local variables
-        INTEGER :: i, j
-        REAL :: rho, grav, tmp, tau
-        REAL, ALLOCATABLE :: chz(:,:), dp(:,:)
-        ALLOCATE( chz(imax,jmax), dp(imax,jmax) )
+        ! LOCAL VARIABLES
+        INTEGER :: I, J
+        REAL :: TMP, TAU
+        ALLOCATE( CHZ(IMAX,JMAX), DP(IMAX,JMAX) )
 
-        ! Set constants
-        rho = 1000.0
-        grav = 9.81
+        ! CALCULATE WATER DEPTH
+        DP = H + ETU
 
-        ! Calculate water depth
-        dp = h + et
+        ! CALCULATE CHEZY VALUES
+        CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXU, QYU )
 
-        ! Clculate chezy
-        CALL chezy( imax, jmax, preset, dp, qx, qy, varchz, nflchz, chz )
+        ! CALCULATE BED SHEAR STRESS (SEE ENT722 NOTES SECTION 1, PAGE 44)
+        DO J = 2, JMAX-1
+        DO I = 2, IMAX-1
+            IF( DP(I,J) .GT. PRESET ) THEN
 
-        ! Calculate bed shear stress (see ENT722 notes section 1, page 44)
-        DO j = 2, jmax-1
-        DO i = 2, imax-1
+                TMP = ( RHO*GRAV*SQRT(QXU(I,J)**2 + QYU(I,J)**2) ) / ( DP(I,J)*CHZ(I,J) )**2
 
-            IF( dp(i,j) .GT. preset ) THEN
+                TAUX(I,J) = QXU(I,J) * TMP
+                TAUY(I,J) = QYU(I,J) * TMP
 
-                tmp = ( rho*grav*sqrt(qx(i,j)**2 + qy(i,j)**2) ) / ( dp(i,j)*chz(i,j) )**2
+                TAU = SQRT(TAUX(I,J)**2 + TAUY(I,J)**2)
 
-                taux(i,j) = qx(i,j) * tmp
-                tauy(i,j) = qy(i,j) * tmp
-
-                tau = sqrt(taux(i,j)**2 + tauy(i,j)**2)
-
-                ! Update max stress
-                IF( tau .GT. taumax(i,j) ) THEN
-                    taumax(i,j) = tau
+                ! UPDATE MAX STRESS
+                IF( TAU .GT. TAUMAX(I,J) ) THEN
+                    TAUMAX(I,J) = TAU
                 END IF
             ELSE
-                taux(i,j) = 0.0
-                tauy(i,j) = 0.0
+                TAUX(I,J) = 0.0
+                TAUY(I,J) = 0.0
             END IF
         END DO
         END DO
 
-        DEALLOCATE( chz, dp )
-    END SUBROUTINE bed_shear
+        DEALLOCATE( CHZ, DP )
+
+    END SUBROUTINE BED_SHEAR
 
 
     ! Convert from Manning's n to equivalent roughness height, ks
@@ -145,7 +140,7 @@ CONTAINS
 
         ! Input variables
         INTEGER, INTENT(IN) :: imax, jmax
-        REAL, INTENT(INOUT) :: varchz(imax,jmax)
+        REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: varchz
 
         ! Local variables
         INTEGER :: i, j
@@ -177,10 +172,10 @@ CONTAINS
 
         ! Input variables
         INTEGER, INTENT(IN) :: imax, jmax
-        REAL, INTENT(INOUT) :: dp(imax,jmax), varchz(imax,jmax)
+        REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: dp, varchz
 
         ! Output variables
-        REAL, INTENT(OUT) :: ks(imax,jmax)
+        REAL, DIMENSION(IMAX,JMAX), INTENT(OUT) :: ks
 
         ! Local variables
         INTEGER :: i, j
@@ -203,4 +198,4 @@ CONTAINS
         END DO
     END SUBROUTINE convert_nk_keulegan
 
-END MODULE chezy_bed
+END MODULE ROUGHNESS
