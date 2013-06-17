@@ -1,11 +1,13 @@
-MODULE hydmod
+MODULE HYDMOD
 
     USE ROUGHNESS
-    USE turbulence
-    USE fufv_gugv
-    USE vegetation
+    USE TURBULENCE
+    USE FUFV_GUGV
+    USE VEGETATION
 
     IMPLICIT NONE
+
+    REAL, DIMENSION(:,:), ALLOCATABLE :: ETM, QXM, QYM
 
 CONTAINS
 
@@ -26,19 +28,16 @@ CONTAINS
 
         IMPLICIT NONE
 
-        INTEGER,INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
-        REAL(4),INTENT(IN) :: PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF
-        LOGICAL(1),DIMENSION(IMAX,JMAX),INTENT(IN) :: IWET, IALL
-        REAL(4),DIMENSION(IMAX,JMAX),INTENT(IN) :: VARCHZ, QM, H
-
-        LOGICAL(1),DIMENSION(IMAX,JMAX),INTENT(OUT) :: IACT
-        REAL(4),DIMENSION(IMAX,JMAX),INTENT(OUT) :: ETL, QXL, QYL, ETU, QXU, QYU
-
+        INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
+        REAL, INTENT(IN) :: PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF
+        LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET, IALL
+        REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: VARCHZ, QM, H
+        LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(OUT) :: IACT
+        REAL, DIMENSION(IMAX,JMAX), INTENT(OUT) :: ETL, QXL, QYL, ETU, QXU, QYU
 
         ! LOCAL VARIABLES
         INTEGER I, IM1, IP1, J
         REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET
-        REAL(4),ALLOCATABLE :: ETM(:,:), QXM(:,:), QYM(:,:)
         ALLOCATE( CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
     &             ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
@@ -102,55 +101,55 @@ CONTAINS
 
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
-                IP1 = I + 1
                 IM1 = I - 1
+                IP1 = I + 1
                 IF( IWET(I,J) ) THEN
-                IF( IACT(I,J) ) THEN
-                    ! ACTIVE POINTS
-                    IF( IACT(IP1,J) .AND. IACT(IM1,J) )  THEN
+                    IF( IACT(I,J) ) THEN
+                        ! ACTIVE POINTS
+                        IF( IACT(IP1,J) .AND. IACT(IM1,J) )  THEN
 
-                        ! Advective acceleration and coriolis force - X direction
-                        QXM(I,J) = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J)) + DTCORI*QYL(I,J)
+                            ! Advective acceleration and coriolis force - X direction
+                            QXM(I,J) = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J)) + DTCORI*QYL(I,J)
 
-                        ! Pressure gradient (water slope) - X direction
-                        TTMP = ETL(IP1,J) - ETL(I,J)
+                            ! Pressure gradient (water slope) - X direction
+                            TTMP = ETL(IP1,J) - ETL(I,J)
 
-                        IF( (DP(I,J).LT.PRESES .OR. DP(IP1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
-                            QXM(I,J) = QXM(I,J) - HDTDXG*(DP(I,J)+DP(IP1,J))*SIGN(DET,TTMP)
+                            IF( (DP(I,J).LT.PRESES .OR. DP(IP1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
+                                QXM(I,J) = QXM(I,J) - HDTDXG*(DP(I,J)+DP(IP1,J))*SIGN(DET,TTMP)
+                            ELSE
+                                QXM(I,J) = QXM(I,J) - HDTDXG*(DP(I,J)+DP(IP1,J))*TTMP
+                            END IF
+
+                            ! Bed friction - X direction
+                            TTMP = DTG*SQRT(QXL(I,J)**2+QYL(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
+
+                            IF(TTMP .LT. 0.3) THEN
+                                QXM(I,J) = QXM(I,J) - TTMP*QXL(I,J)     !EXPLICIT SCHEME FOR BED FRICTION TERM
+                            ELSE
+                                QXM(I,J) = QXM(I,J) / (1.0+TTMP)        !SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
+                            END IF
+
+                            ! Turbulence - X direction
+                            QXM(I,J) = QXM(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
+
                         ELSE
-                            QXM(I,J) = QXM(I,J) - HDTDXG*(DP(I,J)+DP(IP1,J))*TTMP
+                            QXM(I,J) = 0.0
                         END IF
 
-                        ! Bed friction - X direction
-                        TTMP = DTG*SQRT(QXL(I,J)**2+QYL(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
+                        ! Advective acceleration - Y direction
+                        QYM(I,J) = QYL(I,J) - DTDXBETA*(FY(IP1,J)-FY(I,J))
 
-                        IF(TTMP .LT. 0.3) THEN
-                            QXM(I,J) = QXM(I,J) - TTMP*QXL(I,J)     !EXPLICIT SCHEME FOR BED FRICTION TERM
-                        ELSE
-                            QXM(I,J) = QXM(I,J) / (1.0+TTMP)        !SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
-                        END IF
+                        ! Turbulence - Y direction
+                        QYM(I,J) = QYM(I,J) + DT/(DX*DX)*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
 
-                        ! Turbulence - X direction
-                        QXM(I,J) = QXM(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
-
+                        ! Continuity equation - X direction
+                        ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
                     ELSE
-                        QXM(I,J) = 0.0
+                        ! INACTIVE POINTS
+                        ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
+                        QXM(I,J) = QXL(I,J)
+                        QYM(I,J) = QYL(I,J)
                     END IF
-
-                    ! Advective acceleration - Y direction
-                    QYM(I,J) = QYL(I,J) - DTDXBETA*(FY(IP1,J)-FY(I,J))
-
-                    ! Turbulence - Y direction
-                    QYM(I,J) = QYM(I,J) + DT/(DX*DX)*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
-
-                    ! Continuity equation - X direction
-                    ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
-                ELSE
-                    ! INACTIVE POINTS
-                    ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
-                    QXM(I,J) = QXL(I,J)
-                    QYM(I,J) = QYL(I,J)
-                END IF
                 END IF
             END DO
         END DO
@@ -186,7 +185,9 @@ CONTAINS
                 IM1 = I - 1
                 IP1 = I + 1
                 IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
-                    IF( (.NOT.IACT(IM1,J)) .OR. (.NOT.IACT(IP1,J)) )  QXM(I,J) = 0.0
+                    IF( (.NOT.IACT(IM1,J)) .OR. (.NOT.IACT(IP1,J)) ) THEN
+                        QXM(I,J) = 0.0
+                    END IF
                 END IF
             END DO
         END DO
@@ -242,7 +243,6 @@ CONTAINS
                         ! Continuity equation - X direction
                         ETU(I,J) = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
 
-
                         ! Final value = 1/2 * (predictor + corrector)
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXU(I,J) )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYU(I,J) )
@@ -281,19 +281,16 @@ CONTAINS
 
         IMPLICIT NONE
 
-        INTEGER,INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
-        REAL(4),INTENT(IN) :: PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF
-        LOGICAL(1),DIMENSION(IMAX,JMAX),INTENT(IN) :: IWET, IALL
-        REAL(4),DIMENSION(IMAX,JMAX),INTENT(IN) :: VARCHZ, QM, H
-
-        LOGICAL(1),DIMENSION(IMAX,JMAX),INTENT(OUT) :: IACT
-        REAL(4),DIMENSION(IMAX,JMAX),INTENT(OUT) :: ETL, QXL, QYL, ETU, QXU, QYU
-
+        INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
+        REAL, INTENT(IN) :: PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF
+        LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET, IALL
+        REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: VARCHZ, QM, H
+        LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(OUT) :: IACT
+        REAL, DIMENSION(IMAX,JMAX), INTENT(OUT) :: ETL, QXL, QYL, ETU, QXU, QYU
 
         ! LOCAL VARIABLES
         INTEGER I, J, JM1, JP1
         REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET
-        REAL(4),ALLOCATABLE :: ETM(:,:), QXM(:,:), QYM(:,:)
         ALLOCATE( CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
     &             ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
@@ -341,9 +338,11 @@ CONTAINS
         DO J = 2, JMAX-1
             JM1 = J - 1
             JP1 = J + 1
-            DO I = 1, IMAX         !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
-                IF( IWET(I,J) .AND. IACT(I,J) ) THEN
-                    IF( (.NOT.IACT(I,JM1)) .OR. (.NOT.IACT(I,JP1)) )  QYL(I,J) = 0.0
+            DO I = 1, IMAX
+                IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
+                    IF( (.NOT.IACT(I,JM1)) .OR. (.NOT.IACT(I,JP1)) ) THEN
+                        QYL(I,J) = 0.0
+                    END IF
                 END IF
             END DO
         END DO
@@ -354,8 +353,8 @@ CONTAINS
 
 
         DO J = 2, JMAX - 1
-            JP1 = J + 1
             JM1 = J - 1
+            JP1 = J + 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
                     IF( IACT(I,J) ) THEN
@@ -435,9 +434,11 @@ CONTAINS
         DO J = 2, JMAX-1
             JM1 = J - 1
             JP1 = J + 1
-            DO I = 1, IMAX         !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
-                IF( IWET(I,J) .AND. IACT(I,J) ) THEN
-                    IF( (.NOT.IACT(I,JM1)) .OR. (.NOT.IACT(I,JP1)) )  QYM(I,J) = 0.0
+            DO I = 1, IMAX
+                IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
+                    IF( (.NOT.IACT(I,JM1)) .OR. (.NOT.IACT(I,JP1)) ) THEN
+                        QYM(I,J) = 0.0
+                    END IF
                 END IF
             END DO
         END DO
@@ -493,7 +494,6 @@ CONTAINS
                         ! Continuity equation - Y direction
                         ETU(I,J) = ETL(I,J) - DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)
 
-
                         ! Final value = 1/2 * (predictor + corrector)
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXU(I,J) )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYU(I,J) )
@@ -513,4 +513,4 @@ CONTAINS
 
     END SUBROUTINE HYDMODY
 
-END MODULE hydmod
+END MODULE HYDMOD
