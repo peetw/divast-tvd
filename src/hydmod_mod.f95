@@ -1,6 +1,6 @@
 MODULE hydmod
 
-    USE chezy_bed
+    USE ROUGHNESS
     USE turbulence
     USE fufv_gugv
     USE vegetation

@@ -1,4 +1,4 @@
-MODULE chezy_bed
+MODULE ROUGHNESS
 
     IMPLICIT NONE
 
@@ -203,4 +203,4 @@ CONTAINS
         END DO
     END SUBROUTINE convert_nk_keulegan
 
-END MODULE chezy_bed
+END MODULE ROUGHNESS
