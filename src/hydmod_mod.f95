@@ -37,7 +37,7 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER I, IM1, IP1, J
-        REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET
+        REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET, QXTMP, QYTMP
         ALLOCATE( CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
     &             ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
@@ -94,7 +94,7 @@ CONTAINS
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL FUFV( IMAX, JMAX, IACT, QXL, QYL, DP )
 
-
+        !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1, TTMP, QXTMP, QYTMP)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IM1 = I - 1
@@ -103,40 +103,38 @@ CONTAINS
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
                         IF( IACT(IP1,J) .AND. IACT(IM1,J) )  THEN
-
                             ! Advective acceleration and coriolis force - X direction
-                            QXM(I,J) = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J)) + DTCORI*QYL(I,J)
+                            QXTMP = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J)) + DTCORI*QYL(I,J)
 
                             ! Pressure gradient (water slope) - X direction
                             TTMP = ETL(IP1,J) - ETL(I,J)
 
                             IF( (DP(I,J).LT.PRESES .OR. DP(IP1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
-                                QXM(I,J) = QXM(I,J) - HDTDXG*(DP(I,J)+DP(IP1,J))*SIGN(DET,TTMP)
+                                QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IP1,J))*SIGN(DET,TTMP)
                             ELSE
-                                QXM(I,J) = QXM(I,J) - HDTDXG*(DP(I,J)+DP(IP1,J))*TTMP
+                                QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IP1,J))*TTMP
                             END IF
 
                             ! Bed friction - X direction
                             TTMP = DTG*SQRT(QXL(I,J)**2+QYL(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QXM(I,J) = QXM(I,J) - TTMP*QXL(I,J)     !EXPLICIT SCHEME FOR BED FRICTION TERM
+                                QXTMP = QXTMP - TTMP*QXL(I,J)     !EXPLICIT SCHEME FOR BED FRICTION TERM
                             ELSE
-                                QXM(I,J) = QXM(I,J) / (1.0+TTMP)        !SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
+                                QXTMP = QXTMP / (1.0+TTMP)        !SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
                             END IF
 
                             ! Turbulence - X direction
-                            QXM(I,J) = QXM(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
-
+                            QXM(I,J) = QXTMP + 2*DT/(DX*DX) * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
                         ELSE
                             QXM(I,J) = 0.0
                         END IF
 
                         ! Advective acceleration - Y direction
-                        QYM(I,J) = QYL(I,J) - DTDXBETA*(FY(IP1,J)-FY(I,J))
+                        QYTMP = QYL(I,J) - DTDXBETA*(FY(IP1,J)-FY(I,J))
 
                         ! Turbulence - Y direction
-                        QYM(I,J) = QYM(I,J) + DT/(DX*DX)*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
+                        QYM(I,J) = QYTMP + DT/(DX*DX)*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
 
                         ! Continuity equation - X direction
                         ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
@@ -149,6 +147,7 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END PARALLEL DO
 
 
         ! -------------- CORRECTOR STEP --------------
@@ -286,7 +285,7 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER I, J, JM1, JP1
-        REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET
+        REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET, QXTMP, QYTMP
         ALLOCATE( CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
     &             ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
@@ -343,7 +342,7 @@ CONTAINS
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL GUGV( IMAX, JMAX, IACT, QXL, QYL, DP )
 
-
+        !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1, TTMP, QXTMP, QYTMP)
         DO J = 2, JMAX - 1
             JM1 = J - 1
             JP1 = J + 1
@@ -352,39 +351,38 @@ CONTAINS
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
                         IF( IACT(I,JP1) .AND. IACT(I,JM1) )  THEN
-
                             ! Advective acceleration and coriolis force - Y direction
-                            QYM(I,J) = QYL(I,J) - DTDXBETA*(FY(I,JP1)-FY(I,J)) - DTCORI*QXL(I,J)
+                            QYTMP = QYL(I,J) - DTDXBETA*(FY(I,JP1)-FY(I,J)) - DTCORI*QXL(I,J)
 
                             ! Pressure gradient (water slope) - Y direction
-                            TTMP = ETL(I,JP1)-ETL(I,J)
+                            TTMP = ETL(I,JP1) - ETL(I,J)
 
                             IF( (DP(I,J).LT.PRESES .OR. DP(I,JP1).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
-                                QYM(I,J) = QYM(I,J) - HDTDXG*(DP(I,J)+DP(I,JP1))*SIGN(DET,TTMP)
+                                QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JP1))*SIGN(DET,TTMP)
                             ELSE
-                                QYM(I,J) = QYM(I,J) - HDTDXG*(DP(I,J)+DP(I,JP1))*TTMP
+                                QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JP1))*TTMP
                             END IF
 
                             ! Bed friction - Y direction
                             TTMP = DTG*SQRT(QXL(I,J)**2+QYL(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QYM(I,J) = QYM(I,J) - TTMP*QYL(I,J)
+                                QYTMP = QYTMP - TTMP*QYL(I,J)     !EXPLICIT SCHEME FOR BED FRICTION TERM
                             ELSE
-                                QYM(I,J) = QYM(I,J) / (1.0+TTMP)
+                                QYTMP = QYTMP / (1.0+TTMP)        !SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
                             END IF
 
                             ! Turbulence - Y direction
-                            QYM(I,J) = QYM(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QYL(I,JP1)-QYL(I,J))
+                            QYM(I,J) = QYTMP + 2*DT/(DX*DX) * EDV(I,J) * (QYL(I,JP1)-QYL(I,J))
                         ELSE
                             QYM(I,J) = 0.0
                         END IF
 
                         ! Advective acceleration - X direction
-                        QXM(I,J) = QXL(I,J) - DTDXBETA*(FX(I,JP1)-FX(I,J))
+                        QXTMP = QXL(I,J) - DTDXBETA*(FX(I,JP1)-FX(I,J))
 
                         ! Turbulence - X direction
-                        QXM(I,J) = QXM(I,J) + DT/(DX*DX)*EDV(I,J)*(QYL(I,JP1)-QYL(I,J))
+                        QXM(I,J) = QXTMP + DT/(DX*DX)*EDV(I,J)*(QYL(I,JP1)-QYL(I,J))
 
                         ! Continuity equation - Y direction
                         ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)
@@ -397,6 +395,8 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END PARALLEL DO
+
 
         ! -------------- CORRECTOR STEP --------------
         ! INTRODUCE B.C.
