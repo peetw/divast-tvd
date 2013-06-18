@@ -20,55 +20,56 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER :: I, J
-        REAL :: RE, TTMP, CHZOLD
+        REAL :: RE, TTMP, CHZTMP, CHZOLD
 
         ! =========================================
         ! See pages 44-45 of ENT722 Section 1 notes
         ! =========================================
 
-        IF(NFLCHZ .EQ. 1) THEN
-!           CONSTANT VALUE
+        IF( NFLCHZ .EQ. 1 ) THEN
+            ! CONSTANT VALUE
             DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( DP(I,J) .GT. PRESET ) THEN
-                    CHZ(I, J) = VARCHZ(I,J)     ! C has units m^(1/2)/s
+                    CHZ(I,J) = VARCHZ(I,J)     ! C has units m^(1/2)/s
                 END IF
             END DO
             END DO
-        ELSE IF(NFLCHZ .EQ. 2) THEN
-!           MANNING FORMULA
+        ELSE IF( NFLCHZ .EQ. 2 ) THEN
+            ! MANNING FORMULA
             DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( DP(I,J) .GT. PRESET ) THEN
-                    CHZ(I, J) = DP(I,J)**0.166667 / VARCHZ(I,J) ! VARCHZ = Manning's n
+                    CHZ(I,J) = DP(I,J)**0.166667 / VARCHZ(I,J) ! VARCHZ = Manning's n
                 END IF
             END DO
             END DO
-        ELSE IF(NFLCHZ .EQ. 3) THEN
-!           COLEBROOK-WHITE FORMULA (transitional flow, i.e. Re ~ 2000-4000)
+        ELSE IF( NFLCHZ .EQ. 3 ) THEN
+            ! COLEBROOK-WHITE FORMULA (Transitional flow, i.e. Re ~ 500-5000)
+            !$OMP PARALLEL DO PRIVATE(I, J, RE, TTMP, CHZTMP, CHZOLD) SCHEDULE(DYNAMIC, 10)
             DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( DP(I,J) .GT. PRESET ) THEN
                     ! Re = U*L/v = U*Dh/v = (U*4A/P)/v = (U*4*dx*DP/dx)/v = 4q/v
-                    RE = 4.0 * SQRT(QX(I,J)*QX(I,J)+QY(I,J)*QY(I,J)) / 1.30E-6
-                    IF(RE .LT. 500.0) THEN
-                        RE = 500.0
-                    END IF
+                    RE = MAX(500.0, 4.0 * SQRT(QX(I,J)*QX(I,J) + QY(I,J)*QY(I,J)) / 1.30E-6)
 
-                    TTMP = VARCHZ(I,J) / (12.0*DP(I,J))     ! VARCHZ = k = roughness height
-                    CHZ(I,J) = -18.0 * LOG10(TTMP)          ! C = -18*log10(k/12DP)
+                    TTMP = VARCHZ(I,J) / (12.0*DP(I,J))                 ! VARCHZ = k = roughness height
+                    CHZOLD = -18.0 * LOG10(TTMP)                        ! C = -18*log10(k/12DP)
+                    CHZTMP = -18.0 * LOG10(TTMP + 5.0*CHZOLD/(RE*18.0)) ! C = -18*log10(k/12DP + 5C/18Re)
 
-    350             CHZOLD = CHZ(I,J)
-                    CHZ(I,J) = -18.0*LOG10(TTMP+5.0/(RE*18.0)*CHZOLD)   ! C=-18*log10(k/12DP+ 5/18Re*C)
-                    IF( ABS(CHZ(I,J)-CHZOLD) .GT. 0.5 ) THEN
-                        GOTO 350
-                    END IF
+                    DO WHILE( ABS(CHZTMP-CHZOLD) .GT. 0.5 )
+                        CHZOLD = CHZTMP
+                        CHZTMP = -18.0 * LOG10(TTMP + 5.0*CHZOLD/(RE*18.0))
+                    END DO
+                    CHZ(I,J) = CHZTMP
                 END IF
             END DO
             END DO
+            !$OMP END PARALLEL DO
         ! NOTE: Chezy is always greater when using NFL4 vs NFL3
-        ELSE IF(NFLCHZ .EQ. 4 ) THEN
-            ! colebrook-white formula (fully rough flow i.e. Re >> 1000, section 2.9 DIVAST user man
+        ELSE IF( NFLCHZ .EQ. 4 ) THEN
+            ! COLEBROOK-WHITE FORMULA (Fully rough flow i.e. Re >> 1000, section 2.9 DIVAST user man
+            !$OMP PARALLEL DO PRIVATE(I, J) SCHEDULE(DYNAMIC, 10)
             DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( DP(I,J) .GT. PRESET ) THEN  ! varchz = k = roughness height
@@ -77,6 +78,7 @@ CONTAINS
                 END IF
             END DO
             END DO
+            !$OMP END PARALLEL DO
         END IF
     END SUBROUTINE CHEZY
 
