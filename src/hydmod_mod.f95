@@ -37,7 +37,7 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER I, IM1, IP1, J
-        REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET, QXTMP, QYTMP
+        REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET, QXTMP, QYTMP, ETTMP
         ALLOCATE( CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
     &             ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
@@ -191,7 +191,7 @@ CONTAINS
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL FUFV( IMAX, JMAX, IACT, QXM, QYM, DP )
 
-
+        !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1, TTMP, QXTMP, QYTMP, ETTMP)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IM1 = I - 1
@@ -200,48 +200,45 @@ CONTAINS
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
                         IF( IACT(IM1,J) .AND. IACT(IP1,J) )  THEN
-
                             ! Advective acceleration and coriolis force - X direction
-                            QXU(I,J) = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(IM1,J)) + DTCORI*QYM(I,J)
+                            QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(IM1,J)) + DTCORI*QYM(I,J)
 
                             ! Pressure gradient (water slope) - X direction
                             TTMP = ETM(I,J) - ETM(IM1,J)
 
                             IF( (DP(I,J).LT.PRESES .OR. DP(IM1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
-                                QXU(I,J) = QXU(I,J) - HDTDXG*(DP(I,J)+DP(IM1,J))*SIGN(DET,TTMP)
+                                QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IM1,J))*SIGN(DET,TTMP)
                             ELSE
-                                QXU(I,J) = QXU(I,J) - HDTDXG*(DP(I,J)+DP(IM1,J))*TTMP
+                                QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IM1,J))*TTMP
                             END IF
 
                             ! Bed friction - X direction
                             TTMP = DTG*SQRT(QXM(I,J)**2+QYM(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QXU(I,J) = QXU(I,J) - TTMP*QXM(I,J)
+                                QXTMP = QXTMP - TTMP*QXM(I,J)
                             ELSE
-                                QXU(I,J) = QXU(I,J) / (1.0+TTMP)
+                                QXTMP = QXTMP / (1.0+TTMP)
                             END IF
 
                             ! Turbulence - X direction
-                            QXU(I,J) = QXU(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QXM(I,J)-QXM(IM1,J))
-
+                            QXTMP = QXTMP + 2*DT/(DX*DX) * EDV(I,J) * (QXM(I,J)-QXM(IM1,J))
                         ELSE
-                            QXU(I,J) = 0.0
+                            QXTMP = 0.0
                         END IF
-
                         ! Advective acceleration - Y direction
-                        QYU(I,J) = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(IM1,J))
+                        QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(IM1,J))
 
                         ! Turbulence - Y direction
-                        QYU(I,J) = QYU(I,J) + DT/(DX*DX)*EDV(I,J)*(QXM(I,J)-QXM(IM1,J))
+                        QYTMP = QYTMP + DT/(DX*DX)*EDV(I,J)*(QXM(I,J)-QXM(IM1,J))
 
                         ! Continuity equation - X direction
-                        ETU(I,J) = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
+                        ETTMP = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
 
                         ! Final value = 1/2 * (predictor + corrector)
-                        QXU(I,J) = 0.5 * ( QXM(I,J) + QXU(I,J) )
-                        QYU(I,J) = 0.5 * ( QYM(I,J) + QYU(I,J) )
-                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETU(I,J) )
+                        QXU(I,J) = 0.5 * ( QXM(I,J) + QXTMP )
+                        QYU(I,J) = 0.5 * ( QYM(I,J) + QYTMP )
+                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                     ELSE
                         ! INACTIVE POINTS
                         ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J)-DTDX*(QXM(I,J)-QXM(IM1,J))+HDT*QM(I,J) )
@@ -251,7 +248,7 @@ CONTAINS
                 END IF
             END DO
         END DO
-
+        !$OMP END PARALLEL DO
 
         DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM )
 
@@ -285,7 +282,7 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER I, J, JM1, JP1
-        REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET, QXTMP, QYTMP
+        REAL(4) TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET, QXTMP, QYTMP, ETTMP
         ALLOCATE( CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
     &             ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
@@ -439,7 +436,7 @@ CONTAINS
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL GUGV( IMAX, JMAX, IACT, QXM, QYM, DP )
 
-
+        !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1, TTMP, QXTMP, QYTMP, ETTMP)
         DO J = 2, JMAX - 1
             JM1 = J - 1
             JP1 = J + 1
@@ -448,49 +445,45 @@ CONTAINS
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
                         IF( IACT(I,JM1) .AND. IACT(I,JP1) )  THEN
-
                             ! Advective acceleration and coriolis force - Y direction
-                            QYU(I,J) = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(I,JM1)) - DTCORI*QXM(I,J)
+                            QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(I,JM1)) - DTCORI*QXM(I,J)
 
                             ! Pressure gradient (water slope) - Y direction
-                            TTMP = ETM(I,J)-ETM(I,JM1)
+                            TTMP = ETM(I,J) - ETM(I,JM1)
 
                             IF( (DP(I,J).LT.PRESES .OR. DP(I,JM1).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
-                                QYU(I,J) = QYU(I,J) - HDTDXG*(DP(I,J)+DP(I,JM1))*SIGN(DET,TTMP)
+                                QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JM1))*SIGN(DET,TTMP)
                             ELSE
-                                QYU(I,J) = QYU(I,J) - HDTDXG*(DP(I,J)+DP(I,JM1))*TTMP
+                                QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JM1))*TTMP
                             END IF
 
                             ! Bed friction - Y direction
                             TTMP = DTG*SQRT(QXM(I,J)**2+QYM(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QYU(I,J) = QYU(I,J) - TTMP*QYM(I,J)
+                                QYTMP = QYTMP - TTMP*QYM(I,J)
                             ELSE
-                                QYU(I,J) = QYU(I,J) / (1.0+TTMP)
+                                QYTMP = QYTMP / (1.0+TTMP)
                             END IF
 
                             ! Turbulence - Y direction
-                            QYU(I,J) = QYU(I,J) + 2*DT/(DX*DX) * EDV(I,J) * (QYM(I,J)-QYM(I,JM1))
-
+                            QYTMP = QYTMP + 2*DT/(DX*DX) * EDV(I,J) * (QYM(I,J)-QYM(I,JM1))
                         ELSE
-                            QYU(I,J) = 0.0
+                            QYTMP = 0.0
                         END IF
-
                         ! Advective acceleration - X direction
-                        QXU(I,J) = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(I,JM1))
+                        QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(I,JM1))
 
                         ! Turbulence - X direction
-                        QXU(I,J) = QXU(I,J) + DT/(DX*DX)*EDV(I,J)*(QYM(I,J)-QYM(I,JM1))
+                        QXTMP = QXTMP + DT/(DX*DX)*EDV(I,J)*(QYM(I,J)-QYM(I,JM1))
 
                         ! Continuity equation - Y direction
-                        ETU(I,J) = ETL(I,J) - DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)
+                        ETTMP = ETL(I,J) - DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)
 
                         ! Final value = 1/2 * (predictor + corrector)
-                        QXU(I,J) = 0.5 * ( QXM(I,J) + QXU(I,J) )
-                        QYU(I,J) = 0.5 * ( QYM(I,J) + QYU(I,J) )
-                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETU(I,J) )
-
+                        QXU(I,J) = 0.5 * ( QXM(I,J) + QXTMP )
+                        QYU(I,J) = 0.5 * ( QYM(I,J) + QYTMP )
+                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                     ELSE
                         ! INACTIVE POINTS
                         ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J)-DTDX*(QYM(I,J)-QYM(I,JM1))+HDT*QM(I,J) )
@@ -500,6 +493,7 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END PARALLEL DO
 
         DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM )
 
