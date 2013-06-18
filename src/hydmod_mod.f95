@@ -76,6 +76,7 @@ CONTAINS
         END DO
         !$OMP END PARALLEL DO
 
+        !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1)
         DO J = 1, JMAX
             DO I = 2, IMAX-1
                 IM1 = I - 1
@@ -87,6 +88,7 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END PARALLEL DO
 
         CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXL, QYL )  ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ ) ! CALCULATE EDDY VISCOSITY
@@ -174,6 +176,7 @@ CONTAINS
             END DO
         END DO
 
+        !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1)
         DO J = 1, JMAX
             DO I = 2, IMAX-1
                 IM1 = I - 1
@@ -185,6 +188,7 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END PARALLEL DO
 
         CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXM, QYM )  ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
@@ -323,6 +327,7 @@ CONTAINS
         END DO
         !$OMP END PARALLEL DO
 
+        !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1)
         DO J = 2, JMAX-1
             JM1 = J - 1
             JP1 = J + 1
@@ -334,6 +339,7 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END PARALLEL DO
 
         CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXL, QYL )  ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ ) ! CALCULATE EDDY VISCOSITY
@@ -419,6 +425,7 @@ CONTAINS
             END DO
         END DO
 
+        !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1)
         DO J = 2, JMAX-1
             JM1 = J - 1
             JP1 = J + 1
@@ -430,6 +437,7 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END PARALLEL DO
 
         CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXM, QYM )  ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
