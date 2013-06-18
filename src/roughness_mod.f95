@@ -2,8 +2,8 @@ MODULE ROUGHNESS
 
     IMPLICIT NONE
 
-    REAL :: RHO, GRAV
-    PARAMETER( RHO = 1000.0, GRAV = 9.81 )
+    REAL :: RHOG
+    PARAMETER( RHOG = 9810.0 )
     REAL, DIMENSION(:,:), ALLOCATABLE :: CHZ, DP
 
 CONTAINS
@@ -113,7 +113,7 @@ CONTAINS
         DO I = 2, IMAX-1
             IF( DP(I,J) .GT. PRESET ) THEN
 
-                TMP = ( RHO*GRAV*SQRT(QXU(I,J)**2 + QYU(I,J)**2) ) / ( DP(I,J)*CHZ(I,J) )**2
+                TMP = ( RHOG * SQRT(QXU(I,J)**2 + QYU(I,J)**2) ) / (DP(I,J) * CHZ(I,J))**2
 
                 TAUX(I,J) = QXU(I,J) * TMP
                 TAUY(I,J) = QYU(I,J) * TMP
