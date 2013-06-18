@@ -153,20 +153,17 @@ CONTAINS
 
         ! -------------- CORRECTOR STEP --------------
         ! INTRODUCE B.C.
-        DO J = 1, JMAX
-            DO I = 1, IMAX
-                IF( (.NOT.IWET(I,J)) .AND. IALL(I,J) )  THEN
-                    ETM(I,J) = ETL(I,J)
-                    QXM(I,J) = QXL(I,J)
-                    QYM(I,J) = QYL(I,J)
-                END IF
-            END DO
-        END DO
-
+        !$OMP PARALLEL DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
                 IF( IALL(I,J) ) THEN
-                    DP(I, J) = H(I, J) + ETM(I, J)
+                    IF( .NOT. IWET(I,J) ) THEN
+                        ETM(I,J) = ETL(I,J)
+                        QXM(I,J) = QXL(I,J)
+                        QYM(I,J) = QYL(I,J)
+                    END IF
+
+                    DP(I,J) = H(I,J) + ETM(I,J)
                     IF( IACT(I,J) .AND. DP(I,J).LT.PRESET ) THEN
                         IACT(I,J) = .FALSE.
                         QXM(I,J) = 0.0
@@ -175,6 +172,7 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END PARALLEL DO
 
         !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1)
         DO J = 1, JMAX
@@ -402,19 +400,16 @@ CONTAINS
 
         ! -------------- CORRECTOR STEP --------------
         ! INTRODUCE B.C.
-        DO J = 1, JMAX
-            DO I = 1, IMAX
-                IF( (.NOT.IWET(I,J)) .AND. IALL(I,J) )  THEN
-                    ETM(I,J) = ETL(I,J)
-                    QXM(I,J) = QXL(I,J)
-                    QYM(I,J) = QYL(I,J)
-                END IF
-            END DO
-        END DO
-
+        !$OMP PARALLEL DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
                 IF( IALL(I,J) ) THEN
+                    IF( .NOT. IWET(I,J) ) THEN
+                        ETM(I,J) = ETL(I,J)
+                        QXM(I,J) = QXL(I,J)
+                        QYM(I,J) = QYL(I,J)
+                    END IF
+
                     DP(I,J) = H(I,J) + ETM(I,J)
                     IF( IACT(I,J) .AND. DP(I,J).LT.PRESET ) THEN
                         IACT(I,J) = .FALSE.
@@ -424,6 +419,7 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END PARALLEL DO
 
         !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1)
         DO J = 2, JMAX-1
