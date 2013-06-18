@@ -55,32 +55,26 @@ CONTAINS
         DTCORI = DT * 3.1415926 * SIN(ANGLAT * 3.1415926 / 180.0) / 21600.0
         DET = SSLOPE * DX
 
-        ! RESET VARIABLES (ETU,QXU,QYU ARE INITIAL VALUES IF IALL=T, IWET=F AND HYDBND DOES NOT CHANGE THEM)
+        ! ------------ RESET AND PREDICTOR STEP ------------
+        !$OMP PARALLEL DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
-                IF( IALL(I,J) ) THEN
-                    ETL(I,J) = ETU(I,J)
-                    QXL(I,J) = QXU(I,J)
-                    QYL(I,J) = QYU(I,J)
-                END IF
-            END DO
-        END DO
-
-        ! -------------- PREDICTOR STEP --------------
-        DO J = 1, JMAX
-            DO I = 1, IMAX
-                IF( IALL(I,J) ) THEN        !DRYING CHECK
-                    DP(I,J) = H(I,J) + ETL(I,J)
+                IF( IALL(I,J) ) THEN    ! DRYING CHECK
+                    DP(I,J) = H(I,J) + ETU(I,J)
                     IF( DP(I,J) .GT. PRESET ) THEN
                         IACT(I,J) = .TRUE.
+                        QXL(I,J) = QXU(I,J)
+                        QYL(I,J) = QYU(I,J)
                     ELSE
                         IACT(I,J) = .FALSE.
                         QXL(I,J) = 0.0
                         QYL(I,J) = 0.0
                     END IF
+                    ETL(I,J) = ETU(I,J)
                 END IF
             END DO
         END DO
+        !$OMP END PARALLEL DO
 
         DO J = 1, JMAX
             DO I = 2, IMAX-1
@@ -308,32 +302,26 @@ CONTAINS
         DTCORI = DT * 3.1415926 * SIN(ANGLAT * 3.1415926 / 180.0) / 21600.0
         DET = SSLOPE * DX
 
-        ! RESET VARIABLES (ETU,QXU,QYU ARE INITIAL VALUES IF IALL=T, IWET=F AND HYDBND DOES NOT CHANGE THEM)
+        ! ------------ RESET AND PREDICTOR STEP ------------
+        !$OMP PARALLEL DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
-                IF( IALL(I,J) ) THEN
-                    ETL(I,J) = ETU(I,J)
-                    QXL(I,J) = QXU(I,J)
-                    QYL(I,J) = QYU(I,J)
-                END IF
-            END DO
-        END DO
-
-        ! -------------- PREDICTOR STEP --------------
-        DO J = 1, JMAX
-            DO I = 1, IMAX
-                IF( IALL(I,J) ) THEN
-                    DP(I,J) = H(I,J) + ETL(I,J)
+                IF( IALL(I,J) ) THEN    ! DRYING CHECK
+                    DP(I,J) = H(I,J) + ETU(I,J)
                     IF( DP(I,J) .GT. PRESET ) THEN
                         IACT(I,J) = .TRUE.
+                        QXL(I,J) = QXU(I,J)
+                        QYL(I,J) = QYU(I,J)
                     ELSE
                         IACT(I,J) = .FALSE.
                         QXL(I,J) = 0.0
                         QYL(I,J) = 0.0
                     END IF
+                    ETL(I,J) = ETU(I,J)
                 END IF
             END DO
         END DO
+        !$OMP END PARALLEL DO
 
         DO J = 2, JMAX-1
             JM1 = J - 1
