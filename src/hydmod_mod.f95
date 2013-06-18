@@ -79,10 +79,8 @@ CONTAINS
         !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1)
         DO J = 1, JMAX
             DO I = 2, IMAX-1
-                IM1 = I - 1
-                IP1 = I + 1
                 IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
-                    IF( (.NOT.IACT(IM1,J)) .OR. (.NOT.IACT(IP1,J)) ) THEN
+                    IF( (.NOT.IACT(I-1,J)) .OR. (.NOT.IACT(I+1,J)) ) THEN
                         QXL(I,J) = 0.0
                     END IF
                 END IF
@@ -90,18 +88,18 @@ CONTAINS
         END DO
         !$OMP END PARALLEL DO
 
-        CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXL, QYL )  ! CALCULATE CHEZY VALUE
+        CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXL, QYL )   ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL FUFV( IMAX, JMAX, IACT, QXL, QYL, DP )
 
         !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
-                IM1 = I - 1
-                IP1 = I + 1
                 IF( IWET(I,J) ) THEN
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
+                        IM1 = I - 1
+                        IP1 = I + 1
                         IF( IACT(IP1,J) .AND. IACT(IM1,J) )  THEN
                             ! Advective acceleration and coriolis force - X direction
                             QXTMP = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J)) + DTCORI*QYL(I,J)
@@ -116,7 +114,7 @@ CONTAINS
                             END IF
 
                             ! Bed friction - X direction
-                            TTMP = DTG*SQRT(QXL(I,J)**2+QYL(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
+                            TTMP = DTG*SQRT(QXL(I,J)**2 + QYL(I,J)**2) / (DP(I,J)*CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
                                 QXTMP = QXTMP - TTMP*QXL(I,J)     !EXPLICIT SCHEME FOR BED FRICTION TERM
@@ -125,7 +123,7 @@ CONTAINS
                             END IF
 
                             ! Turbulence - X direction
-                            QXM(I,J) = QXTMP + 2*DT/(DX*DX) * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
+                            QXM(I,J) = QXTMP + 2*DT/(DX**2) * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
                         ELSE
                             QXM(I,J) = 0.0
                         END IF
@@ -134,13 +132,13 @@ CONTAINS
                         QYTMP = QYL(I,J) - DTDXBETA*(FY(IP1,J)-FY(I,J))
 
                         ! Turbulence - Y direction
-                        QYM(I,J) = QYTMP + DT/(DX*DX)*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
+                        QYM(I,J) = QYTMP + DT/(DX**2)*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
 
                         ! Continuity equation - X direction
                         ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
                     ELSE
                         ! INACTIVE POINTS
-                        ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
+                        ETM(I,J) = ETL(I,J) - DTDX*(QXL(I+1,J)-QXL(I,J)) + HDT*QM(I,J)
                         QXM(I,J) = QXL(I,J)
                         QYM(I,J) = QYL(I,J)
                     END IF
@@ -176,10 +174,8 @@ CONTAINS
         !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1)
         DO J = 1, JMAX
             DO I = 2, IMAX-1
-                IM1 = I - 1
-                IP1 = I + 1
                 IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
-                    IF( (.NOT.IACT(IM1,J)) .OR. (.NOT.IACT(IP1,J)) ) THEN
+                    IF( (.NOT.IACT(I-1,J)) .OR. (.NOT.IACT(I+1,J)) ) THEN
                         QXM(I,J) = 0.0
                     END IF
                 END IF
@@ -187,18 +183,18 @@ CONTAINS
         END DO
         !$OMP END PARALLEL DO
 
-        CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXM, QYM )  ! CALCULATE CHEZY VALUE
+        CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXM, QYM )   ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL FUFV( IMAX, JMAX, IACT, QXM, QYM, DP )
 
         !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
-                IM1 = I - 1
-                IP1 = I + 1
                 IF( IWET(I,J) ) THEN
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
+                        IM1 = I - 1
+                        IP1 = I + 1
                         IF( IACT(IM1,J) .AND. IACT(IP1,J) )  THEN
                             ! Advective acceleration and coriolis force - X direction
                             QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(IM1,J)) + DTCORI*QYM(I,J)
@@ -213,7 +209,7 @@ CONTAINS
                             END IF
 
                             ! Bed friction - X direction
-                            TTMP = DTG*SQRT(QXM(I,J)**2+QYM(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
+                            TTMP = DTG*SQRT(QXM(I,J)**2 + QYM(I,J)**2) / (DP(I,J)*CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
                                 QXTMP = QXTMP - TTMP*QXM(I,J)
@@ -222,7 +218,7 @@ CONTAINS
                             END IF
 
                             ! Turbulence - X direction
-                            QXTMP = QXTMP + 2*DT/(DX*DX) * EDV(I,J) * (QXM(I,J)-QXM(IM1,J))
+                            QXTMP = QXTMP + 2*DT/(DX**2) * EDV(I,J) * (QXM(I,J)-QXM(IM1,J))
                         ELSE
                             QXTMP = 0.0
                         END IF
@@ -230,7 +226,7 @@ CONTAINS
                         QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(IM1,J))
 
                         ! Turbulence - Y direction
-                        QYTMP = QYTMP + DT/(DX*DX)*EDV(I,J)*(QXM(I,J)-QXM(IM1,J))
+                        QYTMP = QYTMP + DT/(DX**2)*EDV(I,J)*(QXM(I,J)-QXM(IM1,J))
 
                         ! Continuity equation - X direction
                         ETTMP = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
@@ -241,7 +237,7 @@ CONTAINS
                         ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                     ELSE
                         ! INACTIVE POINTS
-                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J)-DTDX*(QXM(I,J)-QXM(IM1,J))+HDT*QM(I,J) )
+                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J)-DTDX*(QXM(I,J)-QXM(I-1,J))+HDT*QM(I,J) )
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXL(I,J) )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYL(I,J) )
                     END IF
@@ -323,11 +319,9 @@ CONTAINS
 
         !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1)
         DO J = 2, JMAX-1
-            JM1 = J - 1
-            JP1 = J + 1
             DO I = 1, IMAX
                 IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
-                    IF( (.NOT.IACT(I,JM1)) .OR. (.NOT.IACT(I,JP1)) ) THEN
+                    IF( (.NOT.IACT(I,J-1)) .OR. (.NOT.IACT(I,J+1)) ) THEN
                         QYL(I,J) = 0.0
                     END IF
                 END IF
@@ -335,18 +329,18 @@ CONTAINS
         END DO
         !$OMP END PARALLEL DO
 
-        CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXL, QYL )  ! CALCULATE CHEZY VALUE
+        CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXL, QYL )   ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL GUGV( IMAX, JMAX, IACT, QXL, QYL, DP )
 
         !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
-            JM1 = J - 1
-            JP1 = J + 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
+                        JM1 = J - 1
+                        JP1 = J + 1
                         IF( IACT(I,JP1) .AND. IACT(I,JM1) )  THEN
                             ! Advective acceleration and coriolis force - Y direction
                             QYTMP = QYL(I,J) - DTDXBETA*(FY(I,JP1)-FY(I,J)) - DTCORI*QXL(I,J)
@@ -370,7 +364,7 @@ CONTAINS
                             END IF
 
                             ! Turbulence - Y direction
-                            QYM(I,J) = QYTMP + 2*DT/(DX*DX) * EDV(I,J) * (QYL(I,JP1)-QYL(I,J))
+                            QYM(I,J) = QYTMP + 2*DT/(DX**2) * EDV(I,J) * (QYL(I,JP1)-QYL(I,J))
                         ELSE
                             QYM(I,J) = 0.0
                         END IF
@@ -379,13 +373,13 @@ CONTAINS
                         QXTMP = QXL(I,J) - DTDXBETA*(FX(I,JP1)-FX(I,J))
 
                         ! Turbulence - X direction
-                        QXM(I,J) = QXTMP + DT/(DX*DX)*EDV(I,J)*(QYL(I,JP1)-QYL(I,J))
+                        QXM(I,J) = QXTMP + DT/(DX**2)*EDV(I,J)*(QYL(I,JP1)-QYL(I,J))
 
                         ! Continuity equation - Y direction
                         ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)
                     ELSE
                         ! INACTIVE POINTS
-                        ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)
+                        ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,J+1)-QYL(I,J)) + HDT*QM(I,J)
                         QXM(I,J) = QXL(I,J)
                         QYM(I,J) = QYL(I,J)
                     END IF
@@ -420,11 +414,9 @@ CONTAINS
 
         !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1)
         DO J = 2, JMAX-1
-            JM1 = J - 1
-            JP1 = J + 1
             DO I = 1, IMAX
                 IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
-                    IF( (.NOT.IACT(I,JM1)) .OR. (.NOT.IACT(I,JP1)) ) THEN
+                    IF( (.NOT.IACT(I,J-1)) .OR. (.NOT.IACT(I,J+1)) ) THEN
                         QYM(I,J) = 0.0
                     END IF
                 END IF
@@ -432,18 +424,18 @@ CONTAINS
         END DO
         !$OMP END PARALLEL DO
 
-        CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXM, QYM )  ! CALCULATE CHEZY VALUE
+        CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXM, QYM )   ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL GUGV( IMAX, JMAX, IACT, QXM, QYM, DP )
 
         !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
-            JM1 = J - 1
-            JP1 = J + 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
+                        JM1 = J - 1
+                        JP1 = J + 1
                         IF( IACT(I,JM1) .AND. IACT(I,JP1) )  THEN
                             ! Advective acceleration and coriolis force - Y direction
                             QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(I,JM1)) - DTCORI*QXM(I,J)
@@ -467,7 +459,7 @@ CONTAINS
                             END IF
 
                             ! Turbulence - Y direction
-                            QYTMP = QYTMP + 2*DT/(DX*DX) * EDV(I,J) * (QYM(I,J)-QYM(I,JM1))
+                            QYTMP = QYTMP + 2*DT/(DX**2) * EDV(I,J) * (QYM(I,J)-QYM(I,JM1))
                         ELSE
                             QYTMP = 0.0
                         END IF
@@ -475,7 +467,7 @@ CONTAINS
                         QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(I,JM1))
 
                         ! Turbulence - X direction
-                        QXTMP = QXTMP + DT/(DX*DX)*EDV(I,J)*(QYM(I,J)-QYM(I,JM1))
+                        QXTMP = QXTMP + DT/(DX**2)*EDV(I,J)*(QYM(I,J)-QYM(I,JM1))
 
                         ! Continuity equation - Y direction
                         ETTMP = ETL(I,J) - DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)
@@ -486,7 +478,7 @@ CONTAINS
                         ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                     ELSE
                         ! INACTIVE POINTS
-                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J)-DTDX*(QYM(I,J)-QYM(I,JM1))+HDT*QM(I,J) )
+                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J)-DTDX*(QYM(I,J)-QYM(I,J-1))+HDT*QM(I,J) )
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXL(I,J) )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYL(I,J) )
                     END IF

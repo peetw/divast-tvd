@@ -35,9 +35,9 @@ CONTAINS
         ! THE SUCCESSIVE GRADIENT RATIO AND G
         DO J = 2, JMAX - 1
             DO I = 1, IMAX
-                IP1 = I + 1
-                IM1 = I - 1
                 IF( IACT(I,J) ) THEN
+                    IP1 = I + 1
+                    IM1 = I - 1
                     IF( (I.EQ.1) .OR. (I.EQ.IMAX) ) THEN
                         RPLUS = 1.0
                         RMINUS = 1.0
@@ -89,8 +89,8 @@ CONTAINS
 
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
-                IP1 = I + 1
                 IF( IWET(I,J).AND.IACT(I,J) ) THEN
+                    IP1 = I + 1
                     ETU(I,J) = ETU(I,J) + ETL(IP1,J) - ETL(I,J)
                     QXU(I,J) = QXU(I,J) + QXL(IP1,J) - QXL(I,J)
                     QYU(I,J) = QYU(I,J) + QYL(IP1,J) - QYL(I,J)
@@ -133,10 +133,10 @@ CONTAINS
 
         ! THE SUCCESSIVE GRADIENT RATIO AND G
         DO J = 1, JMAX
-            JP1 = J + 1
-            JM1 = J - 1
             DO I = 2, IMAX - 1
                 IF( IACT(I,J) ) THEN
+                    JP1 = J + 1
+                    JM1 = J - 1
                     IF( (J.EQ.1) .OR. (J.EQ.JMAX) ) THEN
                         RPLUS = 1.0
                         RMINUS = 1.0

@@ -113,7 +113,7 @@ CONTAINS
         DO I = 2, IMAX-1
             IF( DP(I,J) .GT. PRESET ) THEN
 
-                TMP = ( RHOG * SQRT(QXU(I,J)**2 + QYU(I,J)**2) ) / (DP(I,J) * CHZ(I,J))**2
+                TMP = ( RHOG * SQRT(QXU(I,J)**2 + QYU(I,J)**2) ) / (DP(I,J)*CHZ(I,J))**2
 
                 TAUX(I,J) = QXU(I,J) * TMP
                 TAUY(I,J) = QYU(I,J) * TMP
@@ -121,9 +121,7 @@ CONTAINS
                 TAU = SQRT(TAUX(I,J)**2 + TAUY(I,J)**2)
 
                 ! UPDATE MAX STRESS
-                IF( TAU .GT. TAUMAX(I,J) ) THEN
-                    TAUMAX(I,J) = TAU
-                END IF
+                TAUMAX(I,J) = MAX(TAU, TAUMAX(I,J))
             ELSE
                 TAUX(I,J) = 0.0
                 TAUY(I,J) = 0.0

@@ -26,8 +26,8 @@ CONTAINS
             DO I = 1, IMAX
                 IF( IACT(I,J) ) THEN
                     U = QX(I,J) / DP(I,J)
-                    FX(I,J) = QX(I,J)*U
-                    FY(I,J) = QY(I,J)*U
+                    FX(I,J) = QX(I,J) * U
+                    FY(I,J) = QY(I,J) * U
                 ELSE
                     FX(I,J) = 0.0
                     FY(I,J) = 0.0
@@ -60,8 +60,8 @@ CONTAINS
             DO I = 2, IMAX-1
                 IF( IACT(I,J) )  THEN
                     V = QY(I,J) / DP(I,J)
-                    FX(I,J) = QX(I,J)*V
-                    FY(I,J) = QY(I,J)*V
+                    FX(I,J) = QX(I,J) * V
+                    FY(I,J) = QY(I,J) * V
                 ELSE
                     FX(I,J) = 0.0
                     FY(I,J) = 0.0

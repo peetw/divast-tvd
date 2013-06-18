@@ -171,13 +171,9 @@ PROGRAM DIVAST_TVD
             END DO
             !$OMP END PARALLEL DO
 
-                DT = CRANT * DX / ( 1.0E-10 + VELMAX )
-                IF(DT .LT. DTMIN) THEN
-                    DT = DTMIN
-                END IF
-                IF(DT .GT. DTMAX) THEN
-                    DT = DTMAX
-                END IF
+            DT = CRANT * DX / ( 1.0E-10 + VELMAX )
+            DT = MAX(DTMIN, DT)
+            DT = MIN(DTMAX, DT)
         END IF
 
         ! CURRENT TIME AND TIME STEP LEVEL
@@ -233,14 +229,10 @@ PROGRAM DIVAST_TVD
         DO J = 1, JMAX
             DO I = 1, IMAX
                 IF( IACT(I,J) ) THEN
-                    IF( ETU(I,J).GT.ETMAX(I,J) ) THEN
-                        ETMAX(I,J) = ETU(I,J)
-                    END IF
+                    ETMAX(I,J) = MAX(ETU(I,J), ETMAX(I,J))
 
-                    VELMAX = SQRT(QXU(I,J)*QXU(I,J) + QYU(I,J)*QYU(I,J)) / (H(I,J)+ETU(I,J))
-                    IF( VELMAX .GT. UVMAX(I,J) ) THEN
-                        UVMAX(I,J) = VELMAX
-                    END IF
+                    VELMAX = SQRT(QXU(I,J)**2 + QYU(I,J)**2) / (H(I,J)+ETU(I,J))
+                    UVMAX(I,J) = MAX(VELMAX, UVMAX(I,J))
                 END IF
             END DO
         END DO
