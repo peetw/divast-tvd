@@ -56,7 +56,8 @@ CONTAINS
         DET = SSLOPE * DX
 
         ! ------------ RESET AND PREDICTOR STEP ------------
-        !$OMP PARALLEL DO PRIVATE(I, J)
+        !$OMP PARALLEL
+        !$OMP DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
                 IF( IALL(I,J) ) THEN    ! DRYING CHECK
@@ -74,9 +75,9 @@ CONTAINS
                 END IF
             END DO
         END DO
-        !$OMP END PARALLEL DO
+        !$OMP END DO
 
-        !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1)
+        !$OMP DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 2, IMAX-1
                 IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
@@ -86,13 +87,15 @@ CONTAINS
                 END IF
             END DO
         END DO
-        !$OMP END PARALLEL DO
+        !$OMP END DO
+        !$OMP END PARALLEL
 
         CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXL, QYL )   ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL FUFV( IMAX, JMAX, IACT, QXL, QYL, DP )
 
-        !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
+        !$OMP PARALLEL
+        !$OMP DO PRIVATE(I, J, IM1, IP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
@@ -145,12 +148,12 @@ CONTAINS
                 END IF
             END DO
         END DO
-        !$OMP END PARALLEL DO
+        !$OMP END DO
 
 
         ! -------------- CORRECTOR STEP --------------
         ! INTRODUCE B.C.
-        !$OMP PARALLEL DO PRIVATE(I, J)
+        !$OMP DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
                 IF( IALL(I,J) ) THEN
@@ -169,9 +172,9 @@ CONTAINS
                 END IF
             END DO
         END DO
-        !$OMP END PARALLEL DO
+        !$OMP END DO
 
-        !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1)
+        !$OMP DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 2, IMAX-1
                 IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
@@ -181,7 +184,8 @@ CONTAINS
                 END IF
             END DO
         END DO
-        !$OMP END PARALLEL DO
+        !$OMP END DO
+        !$OMP END PARALLEL
 
         CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXM, QYM )   ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
@@ -297,7 +301,8 @@ CONTAINS
         DET = SSLOPE * DX
 
         ! ------------ RESET AND PREDICTOR STEP ------------
-        !$OMP PARALLEL DO PRIVATE(I, J)
+        !$OMP PARALLEL
+        !$OMP DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
                 IF( IALL(I,J) ) THEN    ! DRYING CHECK
@@ -315,9 +320,9 @@ CONTAINS
                 END IF
             END DO
         END DO
-        !$OMP END PARALLEL DO
+        !$OMP END DO
 
-        !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1)
+        !$OMP DO PRIVATE(I, J)
         DO J = 2, JMAX-1
             DO I = 1, IMAX
                 IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
@@ -327,13 +332,15 @@ CONTAINS
                 END IF
             END DO
         END DO
-        !$OMP END PARALLEL DO
+        !$OMP END DO
+        !$OMP END PARALLEL
 
         CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXL, QYL )   ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL GUGV( IMAX, JMAX, IACT, QXL, QYL, DP )
 
-        !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
+        !$OMP PARALLEL
+        !$OMP DO PRIVATE(I, J, JM1, JP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
@@ -386,12 +393,12 @@ CONTAINS
                 END IF
             END DO
         END DO
-        !$OMP END PARALLEL DO
+        !$OMP END DO
 
 
         ! -------------- CORRECTOR STEP --------------
         ! INTRODUCE B.C.
-        !$OMP PARALLEL DO PRIVATE(I, J)
+        !$OMP DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
                 IF( IALL(I,J) ) THEN
@@ -410,9 +417,9 @@ CONTAINS
                 END IF
             END DO
         END DO
-        !$OMP END PARALLEL DO
+        !$OMP END DO
 
-        !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1)
+        !$OMP DO PRIVATE(I, J)
         DO J = 2, JMAX-1
             DO I = 1, IMAX
                 IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
@@ -422,7 +429,8 @@ CONTAINS
                 END IF
             END DO
         END DO
-        !$OMP END PARALLEL DO
+        !$OMP END DO
+        !$OMP END PARALLEL
 
         CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXM, QYM )   ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
