@@ -22,6 +22,7 @@ CONTAINS
         INTEGER :: I, J
         REAL :: U
 
+        !$OMP PARALLEL DO PRIVATE(I, J, U)
         DO J = 2, JMAX-1
             DO I = 1, IMAX
                 IF( IACT(I,J) ) THEN
@@ -34,8 +35,7 @@ CONTAINS
                 END IF
             END DO
         END DO
-
-        RETURN
+        !$OMP END PARALLEL DO
 
     END SUBROUTINE FUFV
 
@@ -56,6 +56,7 @@ CONTAINS
         INTEGER :: I, J
         REAL :: V
 
+        !$OMP PARALLEL DO PRIVATE(I, J, V)
         DO J = 1, JMAX
             DO I = 2, IMAX-1
                 IF( IACT(I,J) )  THEN
@@ -68,8 +69,7 @@ CONTAINS
                 END IF
             END DO
         END DO
-
-        RETURN
+        !$OMP END PARALLEL DO
 
     END SUBROUTINE GUGV
 
