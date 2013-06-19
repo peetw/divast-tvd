@@ -7,6 +7,7 @@
 *.log
 *.tmp
 callgrind.*
+epik_*
 perf.*
 bak/
 bin/

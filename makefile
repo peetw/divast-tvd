@@ -40,6 +40,10 @@ debug: FFLAGS += -g
 debug: LDFLAGS += -g
 debug: $(MKDIR) $(BIN)
 
+# PROFILING TARGET
+profile: FC = scalasca -instrument gfortran
+profile: all
+
 # DOXYGEN TARGET
 doc: $(FSRC) $(DOXYSRC)
 	mkdir -p $(DOCDIR)
