@@ -143,13 +143,7 @@ PROGRAM DIVAST_TVD
         !$OMP PARALLEL DO
         DO J = 1, JMAX
             DO I = 1, IMAX
-                IF( IALL(I,J) ) THEN
-                    IF( (H(I,J)+ETU(I,J)) .GT. PRESET ) THEN
-                        IACT(I, J) = .TRUE.
-                    ELSE
-                        IACT(I, J) = .FALSE.
-                    END IF
-                END IF
+                IACT(I,J) = MERGE(.TRUE., .FALSE., IALL(I,J) .AND. (H(I,J)+ETU(I,J)) .GT. PRESET)
             END DO
         END DO
         !$OMP END PARALLEL DO
@@ -165,15 +159,18 @@ PROGRAM DIVAST_TVD
                     IF( IACT(I,J) ) THEN
                         TTMP = H(I,J) + ETU(I,J)
                         TTMP = SQRT(9.81*TTMP) + SQRT(QXU(I,J)**2+QYU(I,J)**2)/TTMP
-                        VELMAX = MAX(TTMP, VELMAX)
+                        VELMAX = MERGE(TTMP, VELMAX, TTMP > VELMAX)
                     END IF
                 END DO
             END DO
             !$OMP END PARALLEL DO
 
             DT = CRANT * DX / ( 1.0E-10 + VELMAX )
-            DT = MAX(DTMIN, DT)
-            DT = MIN(DTMAX, DT)
+            IF( DT .LT. DTMIN ) THEN
+                DT = DTMIN
+            ELSE IF( DT .GT. DTMAX ) THEN
+                DT = DTMAX
+            END IF
         END IF
 
         ! CURRENT TIME AND TIME STEP LEVEL
@@ -229,10 +226,10 @@ PROGRAM DIVAST_TVD
         DO J = 1, JMAX
             DO I = 1, IMAX
                 IF( IACT(I,J) ) THEN
-                    ETMAX(I,J) = MAX(ETU(I,J), ETMAX(I,J))
+                    ETMAX(I,J) = MERGE(ETU(I,J), ETMAX(I,J), ETU(I,J) > ETMAX(I,J))
 
                     VELMAX = SQRT(QXU(I,J)**2 + QYU(I,J)**2) / (H(I,J)+ETU(I,J))
-                    UVMAX(I,J) = MAX(VELMAX, UVMAX(I,J))
+                    UVMAX(I,J) = MERGE(VELMAX, UVMAX(I,J), VELMAX > UVMAX(I,J))
                 END IF
             END DO
         END DO

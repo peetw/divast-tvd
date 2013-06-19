@@ -51,7 +51,8 @@ CONTAINS
             DO I = 2, IMAX - 1
                 IF( DP(I,J) .GT. PRESET ) THEN
                     ! Re = U*L/v = U*Dh/v = (U*4A/P)/v = (U*4*dx*DP/dx)/v = 4q/v
-                    RE = MAX(500.0, 4.0 * SQRT(QX(I,J)*QX(I,J) + QY(I,J)*QY(I,J)) / 1.30E-6)
+                    RE = 4.0 * SQRT(QX(I,J)*QX(I,J) + QY(I,J)*QY(I,J)) / 1.30E-6
+                    RE = MERGE(500.0, RE, RE .LT. 500.0)
 
                     TTMP = VARCHZ(I,J) / (12.0*DP(I,J))                 ! VARCHZ = k = roughness height
                     CHZOLD = -18.0 * LOG10(TTMP)                        ! C = -18*log10(k/12DP)
@@ -121,7 +122,7 @@ CONTAINS
                 TAU = SQRT(TAUX(I,J)**2 + TAUY(I,J)**2)
 
                 ! UPDATE MAX STRESS
-                TAUMAX(I,J) = MAX(TAU, TAUMAX(I,J))
+                TAUMAX(I,J) = MERGE(TAU, TAUMAX(I,J), TAU .GT. TAUMAX(I,J))
             ELSE
                 TAUX(I,J) = 0.0
                 TAUY(I,J) = 0.0
