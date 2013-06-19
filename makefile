@@ -23,7 +23,7 @@ DOXYSRC = .doxyfile
 
 # Compiler options
 FC = gfortran
-FFLAGS := -c -std=f2003 -J $(MODDIR) -Wall -Warray-temporaries \
+FFLAGS := -c -O3 -J $(MODDIR) -std=f2003 -Wall -Warray-temporaries \
 			-ffpe-trap=invalid,zero,overflow -fimplicit-none -fopenmp
 
 # Linker options
@@ -32,17 +32,21 @@ LDLIBS =
 
 
 # DEFAULT TARGET
-all: FFLAGS += -O3
 all: $(MKDIR) $(BIN)
 
 # DEBUG TARGET
-debug: FFLAGS += -g
-debug: LDFLAGS += -g
-debug: $(MKDIR) $(BIN)
+debug: FFLAGS := -g $(filter-out -O%, $(FFLAGS))
+debug: LDFLAGS := -g $(filter-out -O%, $(LDFLAGS))
+debug: all
 
 # PROFILING TARGET
 profile: FC = scalasca -instrument gfortran
 profile: all
+
+# SERIAL TARGET
+serial: FFLAGS := $(filter-out -fopenmp, $(FFLAGS))
+serial: LDFLAGS := $(filter-out -fopenmp, $(LDFLAGS))
+serial: all
 
 # DOXYGEN TARGET
 doc: $(FSRC) $(DOXYSRC)
