@@ -26,14 +26,16 @@ CONTAINS
             ! See Fischer 1979 p.107 (Mixing and dispersion in inland and coastal waters)
             ! He recommends edcoef = 0.15 from lab, but 1.0 is more applicable to DIVAST type scenarios in real world
             GSQRT = SQRT(9.81)
+            !$OMP PARALLEL DO PRIVATE(I, J) SCHEDULE(DYNAMIC, 10)
             DO J = 2, JMAX-1
-            DO I = 2, IMAX-1
-                IF( IACT(I,J) ) THEN
-                    ! e = edcoef * DP * shear-velocity ( shear vel = sqrt(tau_b / rho) = sqrt(grav*(u2+v2))/chz  )
-                    EDV(I,J) = EDCOEF*GSQRT*SQRT(QX(I,J)**2 + QY(I,J)**2) / CHZ(I,J)
-                END IF
+                DO I = 2, IMAX-1
+                    IF( IACT(I,J) ) THEN
+                        ! e = edcoef * DP * shear-velocity ( shear vel = sqrt(tau_b / rho) = sqrt(grav*(u2+v2))/chz  )
+                        EDV(I,J) = EDCOEF*GSQRT*SQRT(QX(I,J)**2 + QY(I,J)**2) / CHZ(I,J)
+                    END IF
+                END DO
             END DO
-            END DO
+            !$OMP END PARALLEL DO
         ELSE IF( NFLEDV .EQ. 2 ) THEN
 
         END IF
