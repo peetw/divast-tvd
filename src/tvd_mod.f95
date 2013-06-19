@@ -17,10 +17,12 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER I, J, IM1, IP1
-        REAL(4) RPLUS, RMINUS, TTMP, DP, CR
+        REAL(4) RPLUS, RMINUS, TTMP, DPTMP, CR
         ALLOCATE( DETM1(IMAX,JMAX),DQXM1(IMAX,JMAX),DQYM1(IMAX,JMAX),GPLUS(IMAX,JMAX),GMINUS(IMAX,JMAX) )
 
         ! LOCAL INCREMENTS OF THE UNKNOWN VARIABLES
+        !$OMP PARALLEL
+        !$OMP DO PRIVATE(I, J, IM1)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX
                 IM1 = I - 1
@@ -31,13 +33,15 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END DO
 
         ! THE SUCCESSIVE GRADIENT RATIO AND G
+        !$OMP DO PRIVATE(I, J, IM1, IP1, RPLUS, RMINUS, TTMP, DPTMP, CR)
         DO J = 2, JMAX - 1
             DO I = 1, IMAX
                 IF( IACT(I,J) ) THEN
-                    IP1 = I + 1
                     IM1 = I - 1
+                    IP1 = I + 1
                     IF( (I.EQ.1) .OR. (I.EQ.IMAX) ) THEN
                         RPLUS = 1.0
                         RMINUS = 1.0
@@ -57,8 +61,8 @@ CONTAINS
                         RPLUS = 1.0
                         RMINUS = 1.0
                     END IF
-                    DP = H(I,J) + ETL(I,J)
-                    CR = DTDX * ( ABS(QXL(I,J)/DP) + SQRT(9.81*DP) ) !Local courant no. !!!
+                    DPTMP = H(I,J) + ETL(I,J)
+                    CR = DTDX * ( ABS(QXL(I,J)/DPTMP) + SQRT(9.81*DPTMP) ) !Local courant no. !!!
                     IF(CR .LT. 0.5) THEN
                         TTMP = 0.5 * CR * (1.0-CR)
                     ELSE
@@ -69,8 +73,10 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END DO
 
         ! EXTRA DIFFUSION FLUX
+        !$OMP DO PRIVATE(I, J, IM1, TTMP)
         DO J = 2, JMAX-1
             DO I = 2, IMAX
                 IM1 = I - 1
@@ -86,10 +92,12 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END DO
 
+        !$OMP DO PRIVATE(I, J, IP1)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
-                IF( IWET(I,J).AND.IACT(I,J) ) THEN
+                IF( IWET(I,J) .AND. IACT(I,J) ) THEN
                     IP1 = I + 1
                     ETU(I,J) = ETU(I,J) + ETL(IP1,J) - ETL(I,J)
                     QXU(I,J) = QXU(I,J) + QXL(IP1,J) - QXL(I,J)
@@ -97,6 +105,8 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END DO
+        !$OMP END PARALLEL
 
         DEALLOCATE( DETM1, DQXM1, DQYM1, GPLUS, GMINUS )
 
@@ -116,10 +126,12 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER I, J, JM1, JP1
-        REAL(4) RPLUS, RMINUS, TTMP, DP, CR
+        REAL(4) RPLUS, RMINUS, TTMP, DPTMP, CR
         ALLOCATE( DETM1(IMAX,JMAX),DQXM1(IMAX,JMAX),DQYM1(IMAX,JMAX),GPLUS(IMAX,JMAX),GMINUS(IMAX,JMAX) )
 
         ! LOCAL INCREMENTS OF THE UNKNOWN VARIABLES
+        !$OMP PARALLEL
+        !$OMP DO PRIVATE(I, J, JM1)
         DO J = 2, JMAX
             JM1 = J - 1
             DO I = 2, IMAX - 1
@@ -130,13 +142,15 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END DO
 
         ! THE SUCCESSIVE GRADIENT RATIO AND G
+        !$OMP DO PRIVATE(I, J, JM1, JP1, RPLUS, RMINUS, TTMP, DPTMP, CR)
         DO J = 1, JMAX
             DO I = 2, IMAX - 1
                 IF( IACT(I,J) ) THEN
-                    JP1 = J + 1
                     JM1 = J - 1
+                    JP1 = J + 1
                     IF( (J.EQ.1) .OR. (J.EQ.JMAX) ) THEN
                         RPLUS = 1.0
                         RMINUS = 1.0
@@ -156,8 +170,8 @@ CONTAINS
                         RPLUS = 1.0
                         RMINUS = 1.0
                     END IF
-                    DP = H(I,J) + ETL(I,J)
-                    CR = DTDX * ( ABS(QYL(I,J)/DP) + SQRT(9.81*DP) )
+                    DPTMP = H(I,J) + ETL(I,J)
+                    CR = DTDX * ( ABS(QYL(I,J)/DPTMP) + SQRT(9.81*DPTMP) )
                     IF(CR .LT. 0.5) THEN
                         TTMP = 0.5 * CR * (1.0-CR)
                     ELSE
@@ -168,8 +182,10 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END DO
 
         ! EXTRA DIFFUSION FLUX
+        !$OMP DO PRIVATE(I, J, JM1, TTMP)
         DO J = 2, JMAX
             JM1 = J - 1
             DO I = 2, IMAX - 1
@@ -185,11 +201,12 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END DO
 
-
+        !$OMP DO PRIVATE(I, J, JP1)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
-                IF( IWET(I,J).AND.IACT(I,J) ) THEN
+                IF( IWET(I,J) .AND. IACT(I,J) ) THEN
                     JP1 = J + 1
                     ETU(I,J) = ETU(I,J) + ETL(I,JP1) - ETL(I,J)
                     QXU(I,J) = QXU(I,J) + QXL(I,JP1) - QXL(I,J)
@@ -197,6 +214,8 @@ CONTAINS
                 END IF
             END DO
         END DO
+        !$OMP END DO
+        !$OMP END PARALLEL
 
         DEALLOCATE( DETM1, DQXM1, DQYM1, GPLUS, GMINUS )
 
