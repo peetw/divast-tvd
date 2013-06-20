@@ -113,7 +113,9 @@ CONTAINS
         DO J = 2, JMAX-1
         DO I = 2, IMAX-1
             IF( DP(I,J) .GT. PRESET ) THEN
-
+                if(dp(i,j) .gt. 5.0) then
+                    write(*,'(2(A,i3),3(a,es10.2))') 'I: ',i,' J: ',j,' DP: ',dp(i,j),' CHZ: ',chz(i,j),' ETU: ',etu(i,j)
+                end if
                 TMP = ( RHOG * SQRT(QXU(I,J)**2 + QYU(I,J)**2) ) / (DP(I,J)*CHZ(I,J))**2
 
                 TAUX(I,J) = QXU(I,J) * TMP
