@@ -58,8 +58,15 @@ CONTAINS
 
         ! OUTPUT CURRENT TIMESTEP INFO TO TERMINAL
         CALL DATE_AND_TIME(VALUES=NTVALS)
-        WRITE(*,'(1X,2(I2.2,":"),I2.2,4X,I3.3,A,I3.3,8X,A,I8,4X,A,ES11.3)') &
-                 (NTVALS(N),N=5,7), NOUT, ' / ', NUMOUT, 'TIME STEP:', NUMTSTEP, 'TIME(s):', TIME
+        IF( NOUT .EQ. 1 ) THEN
+            WRITE(*,'(1X,4(A,3X))') 'CLOCK TIME','OUTPUT NO','TIME STEP','MODEL TIME'
+            WRITE(*,'(1X,A)') REPEAT('-',47)
+        END IF
+        WRITE(*,'(1X,2(I2.2,":"),I2.2,5X,I3.3,A,I3.3,3X,I9,4X,ES9.3)') &
+    &             (NTVALS(N),N=5,7), NOUT, ' / ', NUMOUT, NUMTSTEP, TIME
+        IF( NOUT .EQ. NUMOUT ) THEN
+            WRITE(*,'(1X,A)') REPEAT('-',47)
+        END IF
 
         ! OUTPUT DOMAIN DATA TO FILE
         CALL SYSTEM_CLOCK( MSEC_STOP )
@@ -138,7 +145,7 @@ CONTAINS
         IHOUR = ITOTAL / (3600*1000)
         IMINUTE = (ITOTAL - 3600*1000*IHOUR) / (60*1000)
         ISEC = (ITOTAL - 3600*1000*IHOUR - 60*1000*IMINUTE) / 1000
-        WRITE(*,'(//A,I3,A,I2,A,I2,A//)') ' MODELLING COMPLETED - TIME TAKEN: ', IHOUR, ' (h) ', IMINUTE, ' (m) ', ISEC, ' (s)'
+        WRITE(*,'(/A,I3,A,I2,A,I2,A//)') ' MODELLING COMPLETED - TIME TAKEN: ', IHOUR, ' (h) ', IMINUTE, ' (m) ', ISEC, ' (s)'
 
     END SUBROUTINE OUTPUT_DURATION
 
