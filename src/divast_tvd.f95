@@ -30,7 +30,7 @@ PROGRAM DIVAST_TVD
         IMPLICIT NONE
 
         ! MAIN VARIABLES
-        LOGICAL(1) :: ALTER
+        LOGICAL(1) :: ALTER, ADAPT
         LOGICAL(1), DIMENSION(:,:), ALLOCATABLE :: IWET, IALL, IACT
 
         INTEGER :: I, J, IMAX, JMAX, NFLALT, NFLCHZ, NFLEDV, NFLTVD, NUMTSTEP, NUMOUT
@@ -81,6 +81,12 @@ PROGRAM DIVAST_TVD
         TIME = 0.0
         NUMOUT = INT(TIMESM/TPRINT) + 1
         ALTER = .FALSE.
+        IF( ABS(DTMAX-DTMIN) .LT. 0.00001 ) THEN
+            ADAPT = .FALSE.
+            DT = DTMIN
+        ELSE
+            ADAPT = .TRUE.
+        END IF
 
 
         ! READ IN TIME SERIES DATA, E.G. TIDAL CURVE
@@ -89,8 +95,7 @@ PROGRAM DIVAST_TVD
 
         ! READ BOUNDARY CONDITIONS
         CALL READ_BOUNDARY( 23, NET1, NET2, NET3, NET4, NET8, NET9, &
-    &                       NQX1, NQX2, NQX8, NQX9, NQY1, NQY2, NQY8, NQY9, &
-    &                       NQM9, NCUL, &
+    &                       NQX1, NQX2, NQX8, NQX9, NQY1, NQY2, NQY8, NQY9, NQM9, NCUL, &
     &                       IET1MIN,IET1MAX,JET1MIN,JET1MAX,ET10,ET1M,ET1T, &
     &                       IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF, &
     &                       IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF, &
@@ -114,7 +119,7 @@ PROGRAM DIVAST_TVD
 
         IF( NMONIT .NE. 0 ) THEN
             OPEN(UNIT = 12, FILE='out/'//TRIM(INFILE)//'_LST.dat', STATUS = 'UNKNOWN')
-            CALL OUTPUT_MONIT(12, IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY)
+            CALL OUTPUT_MONIT( 12, IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY )
         END IF
 
 
@@ -137,7 +142,7 @@ PROGRAM DIVAST_TVD
 !       COMMENCE TIME MARCHING
 !
 ! ==============================================================================
-        DO WHILE (TIME .LT. TIMESM)
+        DO WHILE( TIME .LT. TIMESM )
 
         ! LABEL ALL THE ACTIVE CELLS (OR FIRST DRYING JUDGEMENT)
         !$OMP PARALLEL DO
@@ -149,9 +154,7 @@ PROGRAM DIVAST_TVD
         !$OMP END PARALLEL DO
 
         ! DETERMINE TIME STEP (DEPTHS ON ACTIVE CELLS SHOULD BE POSITIVE)
-        IF( (DTMAX-DTMIN) .LT. 0.00001 ) THEN
-            DT = DTMIN
-        ELSE
+        IF( ADAPT ) THEN
             VELMAX = 0.0
             !$OMP PARALLEL DO PRIVATE(I, J, TTMP) REDUCTION(max : VELMAX)
             DO J = 1, JMAX
@@ -205,7 +208,7 @@ PROGRAM DIVAST_TVD
         END DO
 
         ! ALTERNATE THE OPERATORS
-        IF( NFLALT.NE.0 ) THEN
+        IF( NFLALT .NE. 0 ) THEN
             ALTER = .NOT. ALTER
         END IF
 
@@ -236,14 +239,12 @@ PROGRAM DIVAST_TVD
         !$OMP END PARALLEL DO
 
         ! OUTPUT MONITORING POINT DATA
-        IF( NMONIT .GT. 0 ) THEN
-            IF(TIME .GE. TMONITOR) THEN
-                CALL OUTPUT_MONIT( 12, IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY )
-            END IF
+        IF( NMONIT .GT. 0 .AND. TIME .GE. TMONITOR) THEN
+            CALL OUTPUT_MONIT( 12, IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY )
         END IF
 
         ! OUTPUT DATA FOR WHOLE DOMAIN
-        IF(TIME .GE. TOUTPUT) THEN
+        IF( TIME .GE. TOUTPUT ) THEN
             CALL OUTPUT_DOMAIN( 13, IMAX, JMAX, NUMOUT, NUMTSTEP, TIME, DX, &
     &                           IWET, H, ETU, QXU, QYU, TAUX, TAUY )
         END IF
