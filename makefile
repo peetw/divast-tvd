@@ -48,6 +48,10 @@ serial: FFLAGS := $(filter-out -fopenmp, $(FFLAGS))
 serial: LDFLAGS := $(filter-out -fopenmp, $(LDFLAGS))
 serial: all
 
+# PRECISE TARGET
+precise: FFLAGS += -fdefault-real-8
+precise: all
+
 # DOXYGEN TARGET
 doc: $(FSRC) $(DOXYSRC)
 	mkdir -p $(DOCDIR)
