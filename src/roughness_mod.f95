@@ -9,12 +9,13 @@ MODULE ROUGHNESS
 CONTAINS
 
     ! CALCULATE BED ROUGHNESS VALUES
-    SUBROUTINE CHEZY(IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QX, QY)
+    SUBROUTINE CHEZY(IMAX, JMAX, NFLCHZ, IACT, PRESET, VARCHZ, QX, QY)
 
         IMPLICIT NONE
 
         ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ
+        LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IACT
         REAL, INTENT(IN) :: PRESET
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: VARCHZ, QX, QY
 
@@ -30,7 +31,7 @@ CONTAINS
             ! CONSTANT VALUE
             DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
-                IF( DP(I,J) .GT. PRESET ) THEN
+                IF( IACT(I,J) .AND. DP(I,J) .GT. PRESET ) THEN
                     CHZ(I,J) = VARCHZ(I,J)     ! C has units m^(1/2)/s
                 END IF
             END DO
@@ -39,7 +40,7 @@ CONTAINS
             ! MANNING FORMULA
             DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
-                IF( DP(I,J) .GT. PRESET ) THEN
+                IF( IACT(I,J) .AND. DP(I,J) .GT. PRESET ) THEN
                     CHZ(I,J) = DP(I,J)**0.166667 / VARCHZ(I,J) ! VARCHZ = Manning's n
                 END IF
             END DO
@@ -49,9 +50,9 @@ CONTAINS
             !$OMP PARALLEL DO PRIVATE(I, J, RE, TTMP, CHZTMP, CHZOLD) SCHEDULE(DYNAMIC, 10)
             DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
-                IF( DP(I,J) .GT. PRESET ) THEN
+                IF( IACT(I,J) .AND. DP(I,J) .GT. PRESET ) THEN
                     ! Re = U*L/v = U*Dh/v = (U*4A/P)/v = (U*4*dx*DP/dx)/v = 4q/v
-                    RE = 4.0 * SQRT(QX(I,J)*QX(I,J) + QY(I,J)*QY(I,J)) / 1.30E-6
+                    RE = 4.0 * SQRT(QX(I,J)**2 + QY(I,J)**2) / 1.30E-6
                     RE = MERGE(500.0, RE, RE .LT. 500.0)
 
                     TTMP = VARCHZ(I,J) / (12.0*DP(I,J))                 ! VARCHZ = k = roughness height
@@ -73,7 +74,7 @@ CONTAINS
             !$OMP PARALLEL DO PRIVATE(I, J) SCHEDULE(DYNAMIC, 10)
             DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
-                IF( DP(I,J) .GT. PRESET ) THEN  ! varchz = k = roughness height
+                IF( IACT(I,J) .AND. DP(I,J) .GT. PRESET ) THEN  ! varchz = k = roughness height
                     CHZ(I,J) = -18.0 * LOG10( VARCHZ(I,J) / ( 12.0*DP(I,J) ) )  ! C = -18*log10(k/12DP)
                     ! IMPORTANT: DP > k/12 otherwise C will be negative (applies to NFL3 as well)
                 END IF
@@ -85,12 +86,13 @@ CONTAINS
 
 
     ! CALCULATE BED SHEAR STRESS IN N/M^2
-    SUBROUTINE BED_SHEAR( IMAX, JMAX, NFLCHZ, PRESET, H, ETU, QXU, QYU, VARCHZ, TAUX, TAUY, TAUMAX )
+    SUBROUTINE BED_SHEAR( IMAX, JMAX, NFLCHZ, IACT, PRESET, H, ETU, QXU, QYU, VARCHZ, TAUX, TAUY, TAUMAX )
 
         IMPLICIT NONE
 
         ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ
+        LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IACT
         REAL, INTENT(IN) :: PRESET
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: H, ETU, QXU, QYU, VARCHZ
 
@@ -106,13 +108,13 @@ CONTAINS
         DP = H + ETU
 
         ! CALCULATE CHEZY VALUES
-        CALL CHEZY( IMAX, JMAX, PRESET, NFLCHZ, VARCHZ, QXU, QYU )
+        CALL CHEZY( IMAX, JMAX, NFLCHZ, IACT, PRESET, VARCHZ, QXU, QYU )
 
         ! CALCULATE BED SHEAR STRESS (SEE ENT722 NOTES SECTION 1, PAGE 44)
         !$OMP PARALLEL DO PRIVATE(I, J, TMP, TAU) SCHEDULE(DYNAMIC, 10)
-        DO J = 2, JMAX-1
-        DO I = 2, IMAX-1
-            IF( DP(I,J) .GT. PRESET ) THEN
+        DO J = 2, JMAX - 1
+        DO I = 2, IMAX - 1
+            IF( IACT(I,J) .AND. DP(I,J) .GT. PRESET ) THEN
 
                 TMP = ( RHOG * SQRT(QXU(I,J)**2 + QYU(I,J)**2) ) / (DP(I,J)*CHZ(I,J))**2
 
