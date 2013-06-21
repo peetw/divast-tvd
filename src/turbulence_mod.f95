@@ -2,6 +2,8 @@ MODULE TURBULENCE
 
     IMPLICIT NONE
 
+    REAL, PRIVATE :: GSQRT
+    PARAMETER( GSQRT = SQRT(9.81) )
     REAL, DIMENSION(:,:), ALLOCATABLE :: EDV
 
 CONTAINS
@@ -18,14 +20,12 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER :: I, J
-        REAL :: GSQRT
 
         ! CALCULATE EDDY VISCOSITY
         IF( NFLEDV .EQ. 1 ) THEN
             ! DEPTH AVERAGED EDDY VISCOSITY
             ! See Fischer 1979 p.107 (Mixing and dispersion in inland and coastal waters)
             ! He recommends edcoef = 0.15 from lab, but 1.0 is more applicable to DIVAST type scenarios in real world
-            GSQRT = SQRT(9.81)
             !$OMP PARALLEL DO PRIVATE(I, J) SCHEDULE(DYNAMIC, 10)
             DO J = 2, JMAX-1
                 DO I = 2, IMAX-1

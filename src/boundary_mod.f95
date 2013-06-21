@@ -26,6 +26,8 @@ MODULE boundary
     REAL, DIMENSION(:), ALLOCATABLE :: ET10, ET1M, ET1T, ET4WEIR, QX1, QY1, CULLOSS, CULAREA
     REAL, DIMENSION(:,:), ALLOCATABLE :: TDATA, VDATA
 
+    PRIVATE :: VINTERP
+
 CONTAINS
 
 ! ------------------------------------------------------------------------------
@@ -34,12 +36,12 @@ CONTAINS
 !       ACCORDING TO GIVEN TIDAL CURVE
 !
 ! ------------------------------------------------------------------------------
-    REAL(4) FUNCTION VINTERP( NDATASET, NUMDATAM, NUMDATA, TDATA, VDATA, N, T )
+    REAL FUNCTION VINTERP( NDATASET, NUMDATAM, NUMDATA, TDATA, VDATA, N, T )
 
         IMPLICIT NONE
 
         INTEGER :: NDATASET, NUMDATAM, NUMDATA(NDATASET), N, I, IP1
-        REAL(4) :: TDATA(NDATASET,NUMDATAM), VDATA(NDATASET,NUMDATAM), T
+        REAL :: TDATA(NDATASET,NUMDATAM), VDATA(NDATASET,NUMDATAM), T
 
         DO I = 1, NUMDATA(N)-1
             IP1 = I+1
@@ -66,12 +68,12 @@ CONTAINS
         IMPLICIT NONE
 
         INTEGER, INTENT(IN) :: IMAX, JMAX
-        REAL(4), INTENT(IN) :: TIME, DX, PRESET, H(IMAX,JMAX)
-        REAL(4), DIMENSION(IMAX,JMAX), INTENT(INOUT) :: ET, QX, QY, QM
+        REAL, INTENT(IN) :: TIME, DX, PRESET, H(IMAX,JMAX)
+        REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: ET, QX, QY, QM
 
         ! Local variables
-        INTEGER N, I, J, ITMP, JTMP
-        REAL(4) TTMP
+        INTEGER :: N, I, J, ITMP, JTMP
+        REAL :: TTMP
 
         !BOUNDARY B.C. FOR ET
         DO N = 1, NET1     !Water level
@@ -239,7 +241,6 @@ CONTAINS
             END IF
         END DO
 
-        RETURN
     END SUBROUTINE HYDBND
 
 END MODULE boundary
