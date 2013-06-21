@@ -72,10 +72,10 @@ CONTAINS
 
         ! OUTPUT DOMAIN DATA TO FILE
         CALL SYSTEM_CLOCK( MSEC_STOP )
-        WRITE(FLUNIT,'(A,ES11.4,A,2(I8,A))') ' Time: ', TIME, ' sec  Time step: ', NUMTSTEP, &
-    &                '  Duration: ', MSEC_STOP-MSEC_START, ' msec'
-        WRITE(FLUNIT,*)'VARIABLES="X","Y","ZB","E","QX","QY","TXB","TYB"'
-        WRITE(FLUNIT,'(A,ES11.4,A,I7,A,I7,A)') ' ZONE T="', TIME/60.0, ' MIN",I=', IMAX, 'J=', JMAX, 'F=POINT'
+        WRITE(FLUNIT,'(A,ES11.4,A,2(I8,A))') ' TIME: ', TIME, ' sec  TIME STEP: ', NUMTSTEP, &
+    &                '  DURATION: ', MSEC_STOP-MSEC_START, ' msec'
+        WRITE(FLUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX
+        WRITE(FLUNIT,*) 'VARIABLES: X, Y, H, E, QX, QY, TX, TY, IWET'
         DO J = 1, JMAX
             WRITE(FLUNIT,*)
             DO I = 1, IMAX
@@ -101,9 +101,9 @@ CONTAINS
         INTEGER :: I, J
 
         ! OUTPUT MAX ELEVATION DATA
-        WRITE(FLUNIT,*) ' Max water elevation'
-        WRITE(FLUNIT,*) 'VARIABLES="X","Y","H","E","IWET"'
-        WRITE(FLUNIT,*) 'ZONE T="MaxE",I=',IMAX, 'J=',JMAX, 'F=POINT'
+        WRITE(FLUNIT,*) 'MAX WATER ELEVATION'
+        WRITE(FLUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX
+        WRITE(FLUNIT,*) 'VARIABLES: X, Y, H, E, IWET'
         DO J = 1, JMAX
             DO I = 1, IMAX
                 WRITE(FLUNIT,'(4(2X,ES11.4),L4)') (I-1)*DX, (J-1)*DX, H(I,J), ETMAX(I,J), IWET(I,J)
@@ -111,9 +111,9 @@ CONTAINS
         END DO
 
         ! OUTPUT MAX VELOCITY DATA
-        WRITE(FLUNIT,*) ' Max velocity'
-        WRITE(FLUNIT,*) 'VARIABLES="X","Y","H","UV","IWET"'
-        WRITE(FLUNIT,*) 'ZONE T="MaxVel",I=',IMAX, 'J=',JMAX, 'F=POINT'
+        WRITE(FLUNIT,*) 'MAX VELOCITY'
+        WRITE(FLUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX
+        WRITE(FLUNIT,*) 'VARIABLES: X, Y, VEL, IWET'
         DO J = 1, JMAX
             DO I = 1, IMAX
                 WRITE(FLUNIT,'(3(2X,ES11.4),L4)') (I-1)*DX, (J-1)*DX, UVMAX(I,J), IWET(I,J)
@@ -121,9 +121,9 @@ CONTAINS
         END DO
 
         ! OUTPUT MAX BED SHEAR STRESS
-        WRITE(FLUNIT,*) ' Max bed shear stress'
-        WRITE(FLUNIT,*) 'VARIABLES="X","Y","H","BS","IWET"'
-        WRITE(FLUNIT,*) 'ZONE T="MaxTau",I=',IMAX, 'J=',JMAX, 'F=POINT'
+        WRITE(FLUNIT,*) 'MAX BED SHEAR STRESS'
+        WRITE(FLUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX
+        WRITE(FLUNIT,*) 'VARIABLES: X, Y, TAU, IWET'
         DO J = 1, JMAX
             DO I = 1, IMAX
                 WRITE(FLUNIT,'(3(2X,ES11.4),L4)') (I-1)*DX, (J-1)*DX, TAUMAX(I,J), IWET(I,J)
