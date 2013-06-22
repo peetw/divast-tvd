@@ -23,37 +23,34 @@ CONTAINS
 !                   IACT - NEEDED BY TVDX
 !
 ! ------------------------------------------------------------------------------
-    SUBROUTINE HYDMODX( IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF, &
+    SUBROUTINE HYDMODX( IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
     &                   IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
         IMPLICIT NONE
 
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
-        REAL, INTENT(IN) :: PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF
+        REAL, INTENT(IN) :: PRESET, PRESES, DET, DT, DX, CORI, BETA, EDCOEF
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET, IALL
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: VARCHZ, QM, H
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(OUT) :: IACT
         REAL, DIMENSION(IMAX,JMAX), INTENT(OUT) :: ETL, QXL, QYL, ETU, QXU, QYU
 
         ! LOCAL VARIABLES
-        INTEGER :: I, IM1, IP1, J
-        REAL :: TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET, QXTMP, QYTMP, ETTMP
+        INTEGER :: I, J, IM1, IP1
+        REAL :: TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
         ALLOCATE( CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
     &             ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
-
 
         ! =========================================
         ! See pages 40-44 of ENT722 Section 1 notes
         ! =========================================
-
 
         DTDX = DT / DX
         HDT = 0.5 * DT
         HDTDXG = 0.5 * DTDX * 9.81
         DTDXBETA = DTDX * BETA
         DTG = DT * 9.81
-        DTCORI = DT * 3.1415926 * SIN(ANGLAT * 3.1415926 / 180.0) / 21600.0
-        DET = SSLOPE * DX
+        DTCORI = DT * CORI
 
         ! ------------ RESET AND PREDICTOR STEP ------------
         !$OMP PARALLEL
@@ -268,13 +265,13 @@ CONTAINS
 !                   IACT - NEEDED BY TVDY
 !
 ! ------------------------------------------------------------------------------
-    SUBROUTINE HYDMODY( IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF, &
+    SUBROUTINE HYDMODY( IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
     &                   IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
         IMPLICIT NONE
 
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
-        REAL, INTENT(IN) :: PRESET, PRESES, SSLOPE, DT, DX, ANGLAT, BETA, EDCOEF
+        REAL, INTENT(IN) :: PRESET, PRESES, DET, DT, DX, CORI, BETA, EDCOEF
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET, IALL
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: VARCHZ, QM, H
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(OUT) :: IACT
@@ -282,23 +279,20 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER :: I, J, JM1, JP1
-        REAL :: TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, DET, QXTMP, QYTMP, ETTMP
+        REAL :: TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
         ALLOCATE( CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
     &             ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
-
 
         ! =========================================
         ! See pages 40-44 of ENT722 Section 1 notes
         ! =========================================
-
 
         DTDX = DT / DX
         HDT = 0.5 * DT
         HDTDXG = 0.5 * DTDX * 9.81
         DTDXBETA = DTDX * BETA
         DTG = DT * 9.81
-        DTCORI = DT * 3.1415926 * SIN(ANGLAT * 3.1415926 / 180.0) / 21600.0
-        DET = SSLOPE * DX
+        DTCORI = DT * CORI
 
         ! ------------ RESET AND PREDICTOR STEP ------------
         !$OMP PARALLEL
