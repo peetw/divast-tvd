@@ -82,20 +82,17 @@ CONTAINS
 
 
     ! READ IN TIME SERIES DATA, E.G. TIDAL CURVE
-    SUBROUTINE read_tidal( FLUNIT, NDATASET, NUMDATAM, NUMDATA, TDATA, VDATA )
+    SUBROUTINE READ_TIDAL( FLUNIT )
+
+        USE BOUNDARY
 
         IMPLICIT NONE
 
-        ! Input variables
+        ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: FLUNIT
 
-        ! Output variables
-        INTEGER, INTENT(OUT) :: NDATASET, NUMDATAM
-        INTEGER, INTENT(OUT), ALLOCATABLE :: NUMDATA(:)
-        REAL, INTENT(OUT), ALLOCATABLE :: TDATA(:,:), VDATA(:,:)
-
-        ! Local variables
-        INTEGER :: i, j
+        ! LOCAL VARIABLES
+        INTEGER :: I, J
 
         WRITE(*,*) 'READING DATA SERIES ...'
 
@@ -108,7 +105,9 @@ CONTAINS
 
         DO I = 1, NDATASET
             READ(FLUNIT,'(10X,I10)') NUMDATA(I)
-            IF(NUMDATA(I) .GT. NUMDATAM)  NUMDATAM = NUMDATA(I)
+            IF( NUMDATA(I) .GT. NUMDATAM ) THEN
+                NUMDATAM = NUMDATA(I)
+            END IF
         END DO
 
         ALLOCATE( TDATA(NDATASET,NUMDATAM), VDATA(NDATASET,NUMDATAM) )
@@ -119,64 +118,26 @@ CONTAINS
         END DO
         END DO
 
-        ! Close file
+        ! CLOSE FILE
         CLOSE(FLUNIT)
 
-    END SUBROUTINE read_tidal
+    END SUBROUTINE READ_TIDAL
 
 
     ! READ BOUNDARY CONDITIONS
-    SUBROUTINE read_boundary(   FLUNIT, NET1, NET2, NET3, NET4, NET8, NET9, &
-    &                           NQX1, NQX2, NQX8, NQX9, NQY1, NQY2, NQY8, NQY9, &
-    &                           NQM9, NCUL, &
-    &                           IET1MIN,IET1MAX,JET1MIN,JET1MAX,ET10,ET1M,ET1T, &
-    &                           IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF, &
-    &                           IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF, &
-    &                           IET4MIN,IET4MAX,JET4MIN,JET4MAX,ET4WEIR, &
-    &                           IET8MIN,IET8MAX,JET8MIN,JET8MAX,IET8REF,JET8REF, &
-    &                           IET9MIN,IET9MAX,JET9MIN,JET9MAX,NET9DATA, &
-    &                           IQX1MIN,IQX1MAX,JQX1MIN,JQX1MAX,QX1, &
-    &                           IQX2MIN,IQX2MAX,JQX2MIN,JQX2MAX,IQX2REF,JQX2REF, &
-    &                           IQX8MIN,IQX8MAX,JQX8MIN,JQX8MAX,IQX8REF,JQX8REF, &
-    &                           IQX9MIN,IQX9MAX,JQX9MIN,JQX9MAX,NQX9DATA, &
-    &                           IQY1MIN,IQY1MAX,JQY1MIN,JQY1MAX,QY1, &
-    &                           IQY2MIN,IQY2MAX,JQY2MIN,JQY2MAX,IQY2REF,JQY2REF, &
-    &                           IQY8MIN,IQY8MAX,JQY8MIN,JQY8MAX,IQY8REF,JQY8REF, &
-    &                           IQY9MIN,IQY9MAX,JQY9MIN,JQY9MAX,NQY9DATA, &
-    &                           IQM9MIN,IQM9MAX,JQM9MIN,JQM9MAX,NQM9DATA, &
-    &                           IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2,CULLOSS,CULAREA )
+    SUBROUTINE READ_BOUNDARY( FLUNIT )
+
+        USE BOUNDARY
 
         IMPLICIT NONE
 
-        ! Input variables
+        ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: FLUNIT
 
-        ! Ouput variables
-        INTEGER, INTENT(OUT) :: NET1, NET2, NET3, NET4, NET8, NET9, &
-        &                       NQX1, NQX2, NQX8, NQX9, NQY1, NQY2, NQY8, NQY9, &
-        &                       NQM9, NCUL
-        INTEGER, INTENT(OUT), ALLOCATABLE, DIMENSION(:) ::  IET1MIN,IET1MAX,JET1MIN,JET1MAX, &
-        &                                                   IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF, &
-        &                                                   IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF, &
-        &                                                   IET4MIN,IET4MAX,JET4MIN,JET4MAX, &
-        &                                                   IET8MIN,IET8MAX,JET8MIN,JET8MAX,IET8REF,JET8REF, &
-        &                                                   IET9MIN,IET9MAX,JET9MIN,JET9MAX,NET9DATA, &
-        &                                                   IQX1MIN,IQX1MAX,JQX1MIN,JQX1MAX, &
-        &                                                   IQX2MIN,IQX2MAX,JQX2MIN,JQX2MAX,IQX2REF,JQX2REF, &
-        &                                                   IQX8MIN,IQX8MAX,JQX8MIN,JQX8MAX,IQX8REF,JQX8REF, &
-        &                                                   IQX9MIN,IQX9MAX,JQX9MIN,JQX9MAX,NQX9DATA, &
-        &                                                   IQY1MIN,IQY1MAX,JQY1MIN,JQY1MAX, &
-        &                                                   IQY2MIN,IQY2MAX,JQY2MIN,JQY2MAX,IQY2REF,JQY2REF, &
-        &                                                   IQY8MIN,IQY8MAX,JQY8MIN,JQY8MAX,IQY8REF,JQY8REF, &
-        &                                                   IQY9MIN,IQY9MAX,JQY9MIN,JQY9MAX,NQY9DATA, &
-        &                                                   IQM9MIN,IQM9MAX,JQM9MIN,JQM9MAX,NQM9DATA, &
-        &                                                   IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2
-        REAL, INTENT(OUT), ALLOCATABLE, DIMENSION(:) :: ET10,ET1M,ET1T,ET4WEIR,QX1,QY1,CULLOSS,CULAREA
-
-        ! Local variables
+        ! LOCAL VARIABLES
         INTEGER :: N
 
-        ! Read in boundary conditions
+        ! READ IN BOUNDARY CONDITIONS
         WRITE(*,*) 'READING BOUNDARY CONDITIONS ...'
 
         READ(FLUNIT,'(A)')
@@ -277,44 +238,41 @@ CONTAINS
             READ(FLUNIT,*) IQMCUL1(N),JQMCUL1(N),IQMCUL2(N),JQMCUL2(N),CULLOSS(N),CULAREA(N)
         END DO
 
-        ! Close file
+        ! CLOSE FILE
         CLOSE(FLUNIT)
 
-    END SUBROUTINE read_boundary
+    END SUBROUTINE READ_BOUNDARY
 
 
     ! READ IN MONITORING POINTS
-    SUBROUTINE read_monit( FLUNIT, NMONIT, TMONIT, IMONIT, JMONIT )
+    SUBROUTINE READ_MONIT( FLUNIT )
+
+        USE OUTPUT
 
         IMPLICIT NONE
 
-        ! Input variables
+        ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: FLUNIT
 
-        ! Ouput variables
-        INTEGER, INTENT(OUT) :: NMONIT
-        REAL, INTENT(OUT) :: TMONIT
-        INTEGER, INTENT(OUT), ALLOCATABLE, DIMENSION(:) :: IMONIT, JMONIT
-
-        ! Local variables
+        ! LOCAL VARIABLES
         INTEGER :: I
 
         WRITE(*,*) 'READING MONITORING CONTROL ...'
 
         READ(FLUNIT,'(A)')
-        READ(FLUNIT,'(10X,I10)')   NMONIT
+        READ(FLUNIT,'(10X,I10)') NMONIT
         READ(FLUNIT,'(10X,F10.5)') TMONIT
 
-        ALLOCATE( IMONIT(NMONIT),JMONIT(NMONIT) )
+        ALLOCATE( IMONIT(NMONIT), JMONIT(NMONIT) )
 
         DO I = 1, NMONIT
             READ(FLUNIT,*) IMONIT(I), JMONIT(I)
         END DO
 
-        ! Close file
+        ! CLOSE FILE
         CLOSE(FLUNIT)
 
-    END SUBROUTINE read_monit
+    END SUBROUTINE READ_MONIT
 
 
     ! READ IN DOMAIN DESCRIPTION
