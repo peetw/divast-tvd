@@ -1,110 +1,111 @@
-MODULE input
+MODULE INPUT
 
     IMPLICIT NONE
 
     CHARACTER(128) :: INFILE
+    INTEGER, DIMENSION(7) :: FLUNIT
 
 CONTAINS
 
-    ! Read in filenames
-    SUBROUTINE read_filenames( file )
+    ! READ IN FILENAMES
+    SUBROUTINE READ_FILENAMES( FILE )
 
         IMPLICIT NONE
 
-        ! Input variables
-        CHARACTER(LEN=*), INTENT(IN) :: file
+        ! INPUT VARIABLES
+        CHARACTER(LEN=*), INTENT(IN) :: FILE
 
-        ! Local variables
-        INTEGER :: i, ierr, N
-        CHARACTER(64) :: filename
+        ! LOCAL VARIABLES
+        INTEGER :: I, IERR, N
+        CHARACTER(64) :: FILENAME
 
-        ! Open main file that contains the names of the input files
-        OPEN(11, FILE=file, STATUS='old', IOSTAT=ierr)
+        ! OPEN MAIN FILE THAT CONTAINS THE NAMES OF THE INPUT FILES
+        OPEN(11, FILE=FILE, STATUS='OLD', IOSTAT=IERR)
 
-        IF( ierr .NE. 0 ) THEN
-            WRITE(*,*) file, ' DOES NOT EXIST!'
+        IF( IERR .NE. 0 ) THEN
+            WRITE(*,*) FILE, ' DOES NOT EXIST!'
             STOP
         END IF
 
-        ! Read in filenames and open them for reading
-        DO i = 1,7
-            READ(11,*) filename
-            OPEN( UNIT=20+i, FILE=filename, STATUS='old', IOSTAT=ierr )
+        ! READ IN FILENAMES AND OPEN THEM FOR READING
+        DO I = 1, 7
+            FLUNIT(I) = I + 20
+            READ(11,*) FILENAME
+            OPEN(UNIT=FLUNIT(I), FILE=FILENAME, STATUS='OLD', IOSTAT=IERR)
 
-            IF( ierr .NE. 0 ) THEN
-                WRITE(*,*) filename,' DOES NOT EXIST!'
+            IF( IERR .NE. 0 ) THEN
+                WRITE(*,*) FILENAME,' DOES NOT EXIST!'
                 STOP
             END IF
         END DO
 
         ! GET INPUT FILE BASENAME
         N = LEN_TRIM(INFILE)
-        IF(N .GT. 4) THEN
-            IF(INFILE((N-3):(N-3)).EQ.'.') THEN
+        IF( N .GT. 4 ) THEN
+            IF( INFILE((N-3):(N-3)) .EQ. '.' ) THEN
                 INFILE = INFILE(:N-4)
                 N = INDEX(INFILE, '/', .TRUE.)
                 INFILE = INFILE(N:)
             END IF
         END IF
 
-        ! Close file
+        ! CLOSE FILE
         CLOSE(11)
 
-    END SUBROUTINE read_filenames
+    END SUBROUTINE READ_FILENAMES
 
 
     ! READ IN CONTROL PARAMETERS
-    SUBROUTINE read_params( FLUNIT, IMAX, JMAX, NFLTVD, NFLALT, NFLCHZ, NFLEDV, &
+    SUBROUTINE READ_PARAMS( IMAX, JMAX, NFLTVD, NFLALT, NFLCHZ, NFLEDV, &
     &                       PRESET, PRESES, SSLOPE, TIMESM, TPRINT, &
     &                       DTMIN, DTMAX, CRANT, DX, ANGLAT, BETA, EDCOEF )
 
         IMPLICIT NONE
 
-        ! Input variables
-        INTEGER, INTENT(IN) :: FLUNIT
-
-        ! Output variables
+        ! OUTPUT VARIABLES
         INTEGER, INTENT(OUT) :: IMAX, JMAX, NFLTVD, NFLALT, NFLCHZ, NFLEDV
-        REAL, INTENT(OUT) ::    PRESET, PRESES, SSLOPE, TIMESM, TPRINT, &
-        &                       DTMIN, DTMAX, CRANT, DX, ANGLAT, BETA, EDCOEF
+        REAL, INTENT(OUT) :: PRESET, PRESES, SSLOPE, TIMESM, TPRINT, &
+    &                        DTMIN, DTMAX, CRANT, DX, ANGLAT, BETA, EDCOEF
+
+        ! LOCAL VARIABLES
+        INTEGER :: FL
+        FL = FLUNIT(1)
 
         WRITE(*,*) 'READING CONTROL PARAMETERS ...'
 
-        READ(FLUNIT,'(A)')
-        READ(FLUNIT,'(5(10X,I10/),10X,I10)') IMAX,JMAX,NFLTVD,NFLALT,NFLCHZ,NFLEDV
-        READ(FLUNIT,'(11(10X,F10.5/),10X,F10.5)')   PRESET,PRESES,SSLOPE,TIMESM,TPRINT,     &
-    &                                               DTMIN,DTMAX,CRANT,DX,ANGLAT,BETA,EDCOEF
+        READ(FL,'(A)')
+        READ(FL,'(5(10X,I10/),10X,I10)') IMAX, JMAX, NFLTVD, NFLALT, NFLCHZ, NFLEDV
+        READ(FL,'(11(10X,F10.5/),10X,F10.5)') PRESET, PRESES, SSLOPE, TIMESM, TPRINT, &
+    &                                         DTMIN, DTMAX, CRANT, DX, ANGLAT, BETA, EDCOEF
 
-        ! Close file
-        CLOSE(FLUNIT)
+        ! CLOSE FILE
+        CLOSE(FL)
 
-    END SUBROUTINE read_params
+    END SUBROUTINE READ_PARAMS
 
 
     ! READ IN TIME SERIES DATA, E.G. TIDAL CURVE
-    SUBROUTINE READ_TIDAL( FLUNIT )
+    SUBROUTINE READ_TIDAL()
 
         USE BOUNDARY
 
         IMPLICIT NONE
 
-        ! INPUT VARIABLES
-        INTEGER, INTENT(IN) :: FLUNIT
-
         ! LOCAL VARIABLES
-        INTEGER :: I, J
+        INTEGER :: I, J, FL
+        FL = FLUNIT(2)
 
         WRITE(*,*) 'READING DATA SERIES ...'
 
-        READ(FLUNIT,'(A)')
-        READ(FLUNIT,'(10X,I10)') NDATASET
+        READ(FL,'(A)')
+        READ(FL,'(10X,I10)') NDATASET
 
         ALLOCATE( NUMDATA(NDATASET) )
 
         NUMDATAM = 0
 
         DO I = 1, NDATASET
-            READ(FLUNIT,'(10X,I10)') NUMDATA(I)
+            READ(FL,'(10X,I10)') NUMDATA(I)
             IF( NUMDATA(I) .GT. NUMDATAM ) THEN
                 NUMDATAM = NUMDATA(I)
             END IF
@@ -114,181 +115,178 @@ CONTAINS
 
         DO I = 1, NDATASET
         DO J = 1, NUMDATA(I)
-            READ(FLUNIT,*) TDATA(I,J), VDATA(I,J)
+            READ(FL,*) TDATA(I,J), VDATA(I,J)
         END DO
         END DO
 
         ! CLOSE FILE
-        CLOSE(FLUNIT)
+        CLOSE(FL)
 
     END SUBROUTINE READ_TIDAL
 
 
     ! READ BOUNDARY CONDITIONS
-    SUBROUTINE READ_BOUNDARY( FLUNIT )
+    SUBROUTINE READ_BOUNDARY()
 
         USE BOUNDARY
 
         IMPLICIT NONE
 
-        ! INPUT VARIABLES
-        INTEGER, INTENT(IN) :: FLUNIT
-
         ! LOCAL VARIABLES
-        INTEGER :: N
+        INTEGER :: N, FL
+        FL = FLUNIT(3)
 
         ! READ IN BOUNDARY CONDITIONS
         WRITE(*,*) 'READING BOUNDARY CONDITIONS ...'
 
-        READ(FLUNIT,'(A)')
+        READ(FL,'(A)')
 
-        READ(FLUNIT,'(10X,I10)') NET1           !B.C. FOR WATER LEVEL
+        READ(FL,'(10X,I10)') NET1           !B.C. FOR WATER LEVEL
         ALLOCATE( IET1MIN(NET1),IET1MAX(NET1),JET1MIN(NET1),JET1MAX(NET1),ET10(NET1),ET1M(NET1),ET1T(NET1) )
         DO N = 1, NET1
-            READ(FLUNIT,*) IET1MIN(N),IET1MAX(N),JET1MIN(N),JET1MAX(N),ET10(N),ET1M(N),ET1T(N)
+            READ(FL,*) IET1MIN(N),IET1MAX(N),JET1MIN(N),JET1MAX(N),ET10(N),ET1M(N),ET1T(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NET2
+        READ(FL,'(10X,I10)') NET2
         ALLOCATE( IET2MIN(NET2),IET2MAX(NET2),JET2MIN(NET2),JET2MAX(NET2),IET2REF(NET2),JET2REF(NET2) )
         DO N = 1, NET2
-            READ(FLUNIT,*) IET2MIN(N),IET2MAX(N),JET2MIN(N),JET2MAX(N),IET2REF(N),JET2REF(N)
+            READ(FL,*) IET2MIN(N),IET2MAX(N),JET2MIN(N),JET2MAX(N),IET2REF(N),JET2REF(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NET3
+        READ(FL,'(10X,I10)') NET3
         ALLOCATE( IET3MIN(NET3),IET3MAX(NET3),JET3MIN(NET3),JET3MAX(NET3),IET3REF(NET3),JET3REF(NET3) )
         DO N = 1, NET3
-            READ(FLUNIT,*) IET3MIN(N),IET3MAX(N),JET3MIN(N),JET3MAX(N),IET3REF(N),JET3REF(N)
+            READ(FL,*) IET3MIN(N),IET3MAX(N),JET3MIN(N),JET3MAX(N),IET3REF(N),JET3REF(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NET4
+        READ(FL,'(10X,I10)') NET4
         ALLOCATE( IET4MIN(NET4),IET4MAX(NET4),JET4MIN(NET4),JET4MAX(NET4),ET4WEIR(NET4) )
         DO N = 1, NET4
-            READ(FLUNIT,*) IET4MIN(N),IET4MAX(N),JET4MIN(N),JET4MAX(N),ET4WEIR(N)
+            READ(FL,*) IET4MIN(N),IET4MAX(N),JET4MIN(N),JET4MAX(N),ET4WEIR(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NET8
+        READ(FL,'(10X,I10)') NET8
         ALLOCATE( IET8MIN(NET8),IET8MAX(NET8),JET8MIN(NET8),JET8MAX(NET8),IET8REF(NET8),JET8REF(NET8) )
         DO N = 1, NET8
-            READ(FLUNIT,*) IET8MIN(N),IET8MAX(N),JET8MIN(N),JET8MAX(N),IET8REF(N),JET8REF(N)
+            READ(FL,*) IET8MIN(N),IET8MAX(N),JET8MIN(N),JET8MAX(N),IET8REF(N),JET8REF(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NET9
+        READ(FL,'(10X,I10)') NET9
         ALLOCATE( IET9MIN(NET9),IET9MAX(NET9),JET9MIN(NET9),JET9MAX(NET9),NET9DATA(NET9) )
         DO N = 1, NET9
-            READ(FLUNIT,*) IET9MIN(N),IET9MAX(N),JET9MIN(N),JET9MAX(N),NET9DATA(N)
+            READ(FL,*) IET9MIN(N),IET9MAX(N),JET9MIN(N),JET9MAX(N),NET9DATA(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NQX1          !B.C. FOR DISCHARGE IN X DIRECTION
+        READ(FL,'(10X,I10)') NQX1          !B.C. FOR DISCHARGE IN X DIRECTION
         ALLOCATE( IQX1MIN(NQX1),IQX1MAX(NQX1),JQX1MIN(NQX1),JQX1MAX(NQX1),QX1(NQX1) )
         DO N = 1, NQX1
-            READ(FLUNIT,*) IQX1MIN(N),IQX1MAX(N),JQX1MIN(N),JQX1MAX(N),QX1(N)
+            READ(FL,*) IQX1MIN(N),IQX1MAX(N),JQX1MIN(N),JQX1MAX(N),QX1(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NQX2
+        READ(FL,'(10X,I10)') NQX2
         ALLOCATE( IQX2MIN(NQX2),IQX2MAX(NQX2),JQX2MIN(NQX2),JQX2MAX(NQX2),IQX2REF(NQX2),JQX2REF(NQX2) )
         DO N = 1, NQX2
-            READ(FLUNIT,*) IQX2MIN(N),IQX2MAX(N),JQX2MIN(N),JQX2MAX(N),IQX2REF(N),JQX2REF(N)
+            READ(FL,*) IQX2MIN(N),IQX2MAX(N),JQX2MIN(N),JQX2MAX(N),IQX2REF(N),JQX2REF(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NQX8
+        READ(FL,'(10X,I10)') NQX8
         ALLOCATE( IQX8MIN(NQX8),IQX8MAX(NQX8),JQX8MIN(NQX8),JQX8MAX(NQX8),IQX8REF(NQX8),JQX8REF(NQX8) )
         DO N = 1, NQX8
-            READ(FLUNIT,*) IQX8MIN(N),IQX8MAX(N),JQX8MIN(N),JQX8MAX(N),IQX8REF(N),JQX8REF(N)
+            READ(FL,*) IQX8MIN(N),IQX8MAX(N),JQX8MIN(N),JQX8MAX(N),IQX8REF(N),JQX8REF(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NQX9
+        READ(FL,'(10X,I10)') NQX9
         ALLOCATE( IQX9MIN(NQX9),IQX9MAX(NQX9),JQX9MIN(NQX9),JQX9MAX(NQX9),NQX9DATA(NQX9) )
         DO N = 1, NQX9
-            READ(FLUNIT,*) IQX9MIN(N),IQX9MAX(N),JQX9MIN(N),JQX9MAX(N),NQX9DATA(N)
+            READ(FL,*) IQX9MIN(N),IQX9MAX(N),JQX9MIN(N),JQX9MAX(N),NQX9DATA(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NQY1          !B.C. FOR DISCHARGE IN Y DIRECTION
+        READ(FL,'(10X,I10)') NQY1          !B.C. FOR DISCHARGE IN Y DIRECTION
         ALLOCATE( IQY1MIN(NQY1),IQY1MAX(NQY1),JQY1MIN(NQY1),JQY1MAX(NQY1),QY1(NQY1) )
         DO N = 1, NQY1
-            READ(FLUNIT,*) IQY1MIN(N),IQY1MAX(N),JQY1MIN(N),JQY1MAX(N),QY1(N)
+            READ(FL,*) IQY1MIN(N),IQY1MAX(N),JQY1MIN(N),JQY1MAX(N),QY1(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NQY2
+        READ(FL,'(10X,I10)') NQY2
         ALLOCATE( IQY2MIN(NQY2),IQY2MAX(NQY2),JQY2MIN(NQY2),JQY2MAX(NQY2),IQY2REF(NQY2),JQY2REF(NQY2) )
         DO N = 1, NQY2
-            READ(FLUNIT,*) IQY2MIN(N),IQY2MAX(N),JQY2MIN(N),JQY2MAX(N),IQY2REF(N),JQY2REF(N)
+            READ(FL,*) IQY2MIN(N),IQY2MAX(N),JQY2MIN(N),JQY2MAX(N),IQY2REF(N),JQY2REF(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NQY8
+        READ(FL,'(10X,I10)') NQY8
         ALLOCATE( IQY8MIN(NQY8),IQY8MAX(NQY8),JQY8MIN(NQY8),JQY8MAX(NQY8),IQY8REF(NQY8),JQY8REF(NQY8) )
         DO N = 1, NQY8
-            READ(FLUNIT,*) IQY8MIN(N),IQY8MAX(N),JQY8MIN(N),JQY8MAX(N),IQY8REF(N),JQY8REF(N)
+            READ(FL,*) IQY8MIN(N),IQY8MAX(N),JQY8MIN(N),JQY8MAX(N),IQY8REF(N),JQY8REF(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NQY9
+        READ(FL,'(10X,I10)') NQY9
         ALLOCATE( IQY9MIN(NQY9),IQY9MAX(NQY9),JQY9MIN(NQY9),JQY9MAX(NQY9),NQY9DATA(NQY9) )
         DO N = 1, NQY9
-            READ(FLUNIT,*) IQY9MIN(N),IQY9MAX(N),JQY9MIN(N),JQY9MAX(N),NQY9DATA(N)
+            READ(FL,*) IQY9MIN(N),IQY9MAX(N),JQY9MIN(N),JQY9MAX(N),NQY9DATA(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NQM9          !B.C. FOR QM
+        READ(FL,'(10X,I10)') NQM9          !B.C. FOR QM
         ALLOCATE( IQM9MIN(NQM9),IQM9MAX(NQM9),JQM9MIN(NQM9),JQM9MAX(NQM9),NQM9DATA(NQM9) )
         DO N = 1, NQM9
-            READ(FLUNIT,*) IQM9MIN(N),IQM9MAX(N),JQM9MIN(N),JQM9MAX(N),NQM9DATA(N)
+            READ(FL,*) IQM9MIN(N),IQM9MAX(N),JQM9MIN(N),JQM9MAX(N),NQM9DATA(N)
         END DO
 
-        READ(FLUNIT,'(10X,I10)') NCUL
+        READ(FL,'(10X,I10)') NCUL
         ALLOCATE( IQMCUL1(NCUL),JQMCUL1(NCUL),IQMCUL2(NCUL),JQMCUL2(NCUL),CULLOSS(NCUL),CULAREA(NCUL) )
         DO N = 1, NCUL
-            READ(FLUNIT,*) IQMCUL1(N),JQMCUL1(N),IQMCUL2(N),JQMCUL2(N),CULLOSS(N),CULAREA(N)
+            READ(FL,*) IQMCUL1(N),JQMCUL1(N),IQMCUL2(N),JQMCUL2(N),CULLOSS(N),CULAREA(N)
         END DO
 
         ! CLOSE FILE
-        CLOSE(FLUNIT)
+        CLOSE(FL)
 
     END SUBROUTINE READ_BOUNDARY
 
 
     ! READ IN MONITORING POINTS
-    SUBROUTINE READ_MONIT( FLUNIT )
+    SUBROUTINE READ_MONIT()
 
         USE OUTPUT
 
         IMPLICIT NONE
 
-        ! INPUT VARIABLES
-        INTEGER, INTENT(IN) :: FLUNIT
-
         ! LOCAL VARIABLES
-        INTEGER :: I
+        INTEGER :: I, FL
+        FL = FLUNIT(4)
 
         WRITE(*,*) 'READING MONITORING CONTROL ...'
 
-        READ(FLUNIT,'(A)')
-        READ(FLUNIT,'(10X,I10)') NMONIT
-        READ(FLUNIT,'(10X,F10.5)') TMONIT
+        READ(FL,'(A)')
+        READ(FL,'(10X,I10)') NMONIT
+        READ(FL,'(10X,F10.5)') TMONIT
 
         ALLOCATE( IMONIT(NMONIT), JMONIT(NMONIT) )
 
         DO I = 1, NMONIT
-            READ(FLUNIT,*) IMONIT(I), JMONIT(I)
+            READ(FL,*) IMONIT(I), JMONIT(I)
         END DO
 
         ! CLOSE FILE
-        CLOSE(FLUNIT)
+        CLOSE(FL)
 
     END SUBROUTINE READ_MONIT
 
 
     ! READ IN DOMAIN DESCRIPTION
-    SUBROUTINE read_domain( FLUNIT, IMAX, JMAX, IWET, IALL )
+    SUBROUTINE READ_DOMAIN( IMAX, JMAX, IWET, IALL )
 
         IMPLICIT NONE
 
         ! INPUT VARIABLES
-        INTEGER, INTENT(IN) :: FLUNIT, IMAX, JMAX
+        INTEGER, INTENT(IN) :: IMAX, JMAX
 
         ! OUPUT VARIABLES
-        LOGICAL(1), INTENT(OUT), ALLOCATABLE, DIMENSION(:,:) :: IWET, IALL
+        LOGICAL(1), DIMENSION(:,:), ALLOCATABLE, INTENT(OUT) :: IWET, IALL
 
         ! LOCAL VARIABLES
-        INTEGER :: I, J, IM1, IP1, JM1, JP1
+        INTEGER :: I, J, IM1, IP1, JM1, JP1, FL
         INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWETTMP
+        FL = FLUNIT(5)
 
         ! ALLOCATE ARRAYS
         ALLOCATE( IWET(IMAX,JMAX), IWETTMP(IMAX,JMAX), IALL(IMAX,JMAX) )
@@ -296,15 +294,15 @@ CONTAINS
 
         WRITE(*,*) 'READING DOMAIN DESCRIPTION ...'
 
-        READ(FLUNIT,'(A)')
+        READ(FL,'(A)')
         DO J = 1, JMAX
-            READ(FLUNIT,'(10000I1)') (IWETTMP(I, J), I = 1, IMAX)
+            READ(FL,'(10000I1)') (IWETTMP(I, J), I = 1, IMAX)
         END DO
 
         ! CONVERT INTEGER 0/1 TO LOGICAL FALSE/TRUE
-        DO I = 1, IMAX
         DO J = 1, JMAX
-            IF(IWETTMP(I,J) .EQ. 0) THEN
+        DO I = 1, IMAX
+            IF( IWETTMP(I,J) .EQ. 0 ) THEN
                 IWET(I,J) = .FALSE.
             ELSE
                 IWET(I,J) = .TRUE.
@@ -318,10 +316,10 @@ CONTAINS
         ! DETERMINE IALL, WHICH INCLUDES BOTH INNER DOMAIN AND BOUNDARY
         DO J = 1, JMAX
             DO I = 1, IMAX
-                IM1 = MAX( 1, I-1 )
-                IP1 = MIN( IMAX, I+1 )
-                JM1 = MAX( 1, J-1 )
-                JP1 = MIN( JMAX, J+1 )
+                IM1 = MAX(1, I-1)
+                JM1 = MAX(1, J-1)
+                IP1 = MIN(IMAX, I+1)
+                JP1 = MIN(JMAX, J+1)
                 IF( IWET(I,J) .OR. IWET(IM1,J) .OR. IWET(IP1,J) .OR. IWET(I,JM1) .OR. IWET(I,JP1) )  THEN
                     IALL(I,J) = .TRUE.
                 ELSE
@@ -331,28 +329,29 @@ CONTAINS
         END DO
 
         ! CLOSE FILE
-        CLOSE(FLUNIT)
+        CLOSE(FL)
 
-    END SUBROUTINE read_domain
+    END SUBROUTINE READ_DOMAIN
 
 
     ! READ IN HEIGHTS BELOW PRESCRIBED DATUM (BED LEVEL), ABOVE DATUM AND DISCHARGES (INITIAL VALUES)
-    SUBROUTINE read_initial( FLUNIT, IMAX, JMAX, PRESET, IALL, IACT, H, ETU, QXU, QYU, VARCHZ, QM, ETMAX, UVMAX )
+    SUBROUTINE READ_INITIAL( IMAX, JMAX, PRESET, IALL, IACT, H, ETU, QXU, QYU, VARCHZ, QM, ETMAX, UVMAX )
 
         IMPLICIT NONE
 
-        ! Input variables
-        INTEGER, INTENT(IN) :: FLUNIT, IMAX, JMAX
+        ! INPUT VARIABLES
+        INTEGER, INTENT(IN) :: IMAX, JMAX
         REAL, INTENT(IN) :: PRESET
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IALL
 
-        ! Ouput variables
+        ! OUPUT VARIABLES
         LOGICAL(1), DIMENSION(:,:), ALLOCATABLE, INTENT(OUT) :: IACT
         REAL, DIMENSION(:,:), ALLOCATABLE, INTENT(OUT) :: H, ETU, QXU, QYU, VARCHZ, QM, ETMAX, UVMAX
 
-        ! Local variables
-        INTEGER :: ITMP, JTMP, I, J
+        ! LOCAL VARIABLES
+        INTEGER :: ITMP, JTMP, I, J, FL
         REAL :: DPTMP
+        FL = FLUNIT(6)
 
         ALLOCATE( IACT(IMAX,JMAX), H(IMAX,JMAX), ETU(IMAX,JMAX), QXU(IMAX,JMAX), QYU(IMAX,JMAX), &
     &             VARCHZ(IMAX,JMAX), QM(IMAX,JMAX), ETMAX(IMAX,JMAX), UVMAX(IMAX,JMAX) )
@@ -360,11 +359,11 @@ CONTAINS
 
         WRITE(*,*) 'READING GROUND ELEVATION AND INITIAL CONDITIONS ...'
 
-        READ(FLUNIT,'(A)')
+        READ(FL,'(A)')
 
         DO JTMP = 1, JMAX
         DO ITMP = 1, IMAX
-            READ(FLUNIT,*) I, J, H(I,J), ETU(I,J), QXU(I,J), QYU(I,J), VARCHZ(I,J), QM(I,J)
+            READ(FL,*) I, J, H(I,J), ETU(I,J), QXU(I,J), QYU(I,J), VARCHZ(I,J), QM(I,J)
             ! LABEL ACTIVE CELLS
             DPTMP = H(I,J) + ETU(I,J)
             IACT(I,J) = MERGE(.TRUE., .FALSE., IALL(I,J) .AND. DPTMP .GT. PRESET)
@@ -381,72 +380,73 @@ CONTAINS
         END DO
         END DO
 
-        ! Close file
-        CLOSE(FLUNIT)
+        ! CLOSE FILE
+        CLOSE(FL)
 
-    END SUBROUTINE read_initial
+    END SUBROUTINE READ_INITIAL
 
 
     ! READ AREAS WHERE THERE IS VEGETATION
-    SUBROUTINE read_trees( flunit, imax, jmax, vegzone, vegfol, vegrelflg, vegdensity, vegprop )
+    SUBROUTINE READ_TREES( IMAX, JMAX, VEGZONE, VEGFOL, VEGRELFLG, VEGDENSITY, VEGPROP )
 
         IMPLICIT NONE
 
-        ! Input variables
-        INTEGER, INTENT(IN) :: flunit, imax, jmax
+        ! INPUT VARIABLES
+        INTEGER, INTENT(IN) :: IMAX, JMAX
 
-        ! Output variables
-        LOGICAL(1), ALLOCATABLE, DIMENSION(:,:), INTENT(OUT) :: vegzone, vegfol
-        CHARACTER(LEN=1), ALLOCATABLE, DIMENSION(:,:), INTENT(OUT) :: vegrelflg
-        REAL, ALLOCATABLE, DIMENSION(:,:), INTENT(OUT) :: vegdensity, vegprop
+        ! OUTPUT VARIABLES
+        LOGICAL(1), DIMENSION(:,:), ALLOCATABLE, INTENT(OUT) :: VEGZONE, VEGFOL
+        CHARACTER(LEN=1), DIMENSION(:,:), ALLOCATABLE, INTENT(OUT) :: VEGRELFLG
+        REAL, DIMENSION(:,:), ALLOCATABLE, INTENT(OUT) :: VEGDENSITY, VEGPROP
 
-        ! Local variables
-        CHARACTER(LEN=1) :: state, relflg
-        INTEGER :: m, n, numpoly, numtrees, i, j
-        REAL :: density, wetmass, vol
+        ! LOCAL VARIABLES
+        CHARACTER(LEN=1) :: STATE, RELFLG
+        INTEGER :: I, J, M, N, NUMPOLY, NUMTREES, FL
+        REAL :: DENSITY, WETMASS, VOL
+        FL = FLUNIT(7)
 
-        ! Allocate arrays
-        ALLOCATE( vegzone(imax,jmax), vegfol(imax,jmax), vegrelflg(imax,jmax), vegdensity(imax,jmax), vegprop(imax,jmax) )
+        ! ALLOCATE ARRAYS
+        ALLOCATE( VEGZONE(IMAX,JMAX), VEGFOL(IMAX,JMAX), VEGRELFLG(IMAX,JMAX), VEGDENSITY(IMAX,JMAX), VEGPROP(IMAX,JMAX) )
 
-        vegzone = .FALSE.
+        VEGZONE = .FALSE.
 
-        ! Get number of polgons
-        READ(flunit,'(A)')
-        READ(flunit,*) numpoly
+        ! GET NUMBER OF POLGONS
+        READ(FL,'(A)')
+        READ(FL,*) NUMPOLY
 
-        DO m = 1, numpoly
+        DO M = 1, NUMPOLY
 
-            READ(flunit,*) numtrees
-            READ(flunit,*) density, state, relflg, wetmass, vol
+            READ(FL,*) NUMTREES
+            READ(FL,*) DENSITY, STATE, RELFLG, WETMASS, VOL
 
-            DO n = 1, numtrees
-                READ(flunit,*) i, j
+            DO N = 1, NUMTREES
+                READ(FL,*) I, J
 
-                IF( i.NE.0 .OR. j.NE.0 ) THEN
+                IF( I.NE.0 .OR. J.NE.0 ) THEN
 
-                    vegzone(i,j) = .TRUE.
-                    vegdensity(i,j) = density
+                    VEGZONE(I,J) = .TRUE.
+                    VEGDENSITY(I,J) = DENSITY
 
-                    IF( state .EQ. 'f' ) THEN
-                        vegfol(i,j) = .TRUE.
+                    IF( STATE .EQ. 'f' ) THEN
+                        VEGFOL(I,J) = .TRUE.
                     ELSE
-                        vegfol(i,j) = .FALSE.
+                        VEGFOL(I,J) = .FALSE.
                     END IF
 
-                    vegrelflg(i,j) = relflg
+                    VEGRELFLG(I,J) = RELFLG
 
-                    IF( relflg .EQ. 'w' ) THEN
-                        vegprop(i,j) = wetmass
-                    ELSE IF( relflg .EQ. 'v' ) THEN
-                        vegprop(i,j) = vol
+                    IF( RELFLG .EQ. 'w' ) THEN
+                        VEGPROP(I,J) = WETMASS
+                    ELSE IF( RELFLG .EQ. 'v' ) THEN
+                        VEGPROP(I,J) = VOL
                     END IF
                 END IF
             END DO
         END DO
 
-        ! Close file
-        CLOSE(flunit)
+        ! CLOSE FILE
+        CLOSE(FL)
 
-    END SUBROUTINE read_trees
+    END SUBROUTINE READ_TREES
 
-END MODULE input
+END MODULE INPUT
