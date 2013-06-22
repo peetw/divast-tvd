@@ -71,9 +71,8 @@ PROGRAM DIVAST_TVD
     &                     DTMIN,DTMAX,CRANT,DX,ANGLAT,BETA,EDCOEF )
 
         ! ALLOCATE AND INITIALIZE ARRAYS
-        ALLOCATE( IACT(IMAX,JMAX), ETL(IMAX,JMAX), QXL(IMAX,JMAX), QYL(IMAX,JMAX), &
+        ALLOCATE( ETL(IMAX,JMAX), QXL(IMAX,JMAX), QYL(IMAX,JMAX), &
         &         TAUX(IMAX,JMAX), TAUY(IMAX,JMAX), TAUMAX(IMAX,JMAX) )
-        IACT = .FALSE.
         TAUX = 0.0
         TAUY = 0.0
         TAUMAX = 0.0
@@ -134,7 +133,7 @@ PROGRAM DIVAST_TVD
 
 
         ! READ IN HEIGHTS BELOW PRESCRIBED DATUM (BED LEVEL), ABOVE DATUM AND DISCHARGES (INITIAL VALUES)
-        CALL READ_INITIAL( 26, IMAX, JMAX, H, ETU, QXU, QYU, VARCHZ, QM, ETMAX, UVMAX )
+        CALL READ_INITIAL( 26, IMAX, JMAX, PRESET, IALL, IACT, H, ETU, QXU, QYU, VARCHZ, QM, ETMAX, UVMAX )
 
 
         ! READ IN VEGETATION ZONES AND PROPERTIES
@@ -150,16 +149,7 @@ PROGRAM DIVAST_TVD
 ! ==============================================================================
         DO WHILE( TIME .LT. TIMESM )
 
-        ! LABEL ALL THE ACTIVE CELLS (OR FIRST DRYING JUDGEMENT)
-        !$OMP PARALLEL DO
-        DO J = 1, JMAX
-            DO I = 1, IMAX
-                IACT(I,J) = MERGE(.TRUE., .FALSE., IALL(I,J) .AND. (H(I,J)+ETU(I,J)) .GT. PRESET)
-            END DO
-        END DO
-        !$OMP END PARALLEL DO
-
-        ! DETERMINE TIME STEP (DEPTHS ON ACTIVE CELLS SHOULD BE POSITIVE)
+        ! DETERMINE TIME STEP
         IF( ADAPT ) THEN
             VELMAX = 0.0
             !$OMP PARALLEL DO PRIVATE(I, J, TTMP) REDUCTION(max : VELMAX)
@@ -167,7 +157,7 @@ PROGRAM DIVAST_TVD
                 DO I = 1, IMAX
                     IF( IACT(I,J) ) THEN
                         TTMP = H(I,J) + ETU(I,J)
-                        TTMP = SQRT(9.81*TTMP) + SQRT(QXU(I,J)**2+QYU(I,J)**2)/TTMP
+                        TTMP = SQRT(9.81*TTMP) + SQRT(QXU(I,J)**2+QYU(I,J)**2) / TTMP
                         VELMAX = MERGE(TTMP, VELMAX, TTMP > VELMAX)
                     END IF
                 END DO
@@ -227,6 +217,15 @@ PROGRAM DIVAST_TVD
             CALL HYDRO_CALC_Y()
         END IF
 
+        ! LABEL ALL THE ACTIVE CELLS
+        !$OMP PARALLEL DO
+        DO J = 1, JMAX
+            DO I = 1, IMAX
+                IACT(I,J) = MERGE(.TRUE., .FALSE., IALL(I,J) .AND. (H(I,J)+ETU(I,J)) .GT. PRESET)
+            END DO
+        END DO
+        !$OMP END PARALLEL DO
+
         ! CALCULATE BED SHEAR STRESSES
         CALL BED_SHEAR( IMAX, JMAX, NFLCHZ, IACT, PRESET, H, ETU, QXU, QYU, VARCHZ, TAUX, TAUY, TAUMAX )
 
@@ -234,9 +233,8 @@ PROGRAM DIVAST_TVD
         !$OMP PARALLEL DO PRIVATE(I, J, VELMAX)
         DO J = 1, JMAX
             DO I = 1, IMAX
+                ETMAX(I,J) = MERGE(ETU(I,J), ETMAX(I,J), ETU(I,J) > ETMAX(I,J))
                 IF( IACT(I,J) ) THEN
-                    ETMAX(I,J) = MERGE(ETU(I,J), ETMAX(I,J), ETU(I,J) > ETMAX(I,J))
-
                     VELMAX = SQRT(QXU(I,J)**2 + QYU(I,J)**2) / (H(I,J)+ETU(I,J))
                     UVMAX(I,J) = MERGE(VELMAX, UVMAX(I,J), VELMAX > UVMAX(I,J))
                 END IF
