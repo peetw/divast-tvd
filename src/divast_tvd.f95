@@ -33,7 +33,7 @@ PROGRAM DIVAST_TVD
         LOGICAL(1) :: ALTER, ADAPT
         LOGICAL(1), DIMENSION(:,:), ALLOCATABLE :: IWET, IALL, IACT
 
-        INTEGER :: I, J, IMAX, JMAX, NFLALT, NFLCHZ, NFLEDV, NFLTVD, NUMTSTEP, NUMOUT
+        INTEGER :: I, J, IMAX, JMAX, NFLALT, NFLCHZ, NFLEDV, NFLTVD
 
         REAL :: DX, DT, DTMIN, DTMAX, DET, PRESET, PRESES, SSLOPE, ANGLAT, CORI, CRANT, BETA, EDCOEF, &
         &       TIME, TIMESM, TTMP, VELMAX
@@ -82,7 +82,6 @@ PROGRAM DIVAST_TVD
         DET = SSLOPE * DX
 
         ! INITIALIZE TIME STEPPING VARIABLES
-        NUMTSTEP = 0
         TIME = 0.0
         NUMOUT = INT(TIMESM/TPRINT) + 1
         ALTER = .FALSE.
@@ -232,8 +231,7 @@ PROGRAM DIVAST_TVD
 
         ! OUTPUT DATA FOR WHOLE DOMAIN
         IF( TIME .GE. TOUTPUT ) THEN
-            CALL OUTPUT_DOMAIN( 13, IMAX, JMAX, NUMOUT, NUMTSTEP, TIME, DX, &
-    &                           IWET, H, ETU, QXU, QYU, TAUX, TAUY )
+            CALL OUTPUT_DOMAIN( 13, IMAX, JMAX, TIME, DX, IWET, H, ETU, QXU, QYU, TAUX, TAUY )
         END IF
 ! ==============================================================================
 !
