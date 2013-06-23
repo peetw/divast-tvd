@@ -89,13 +89,11 @@ CONTAINS
 
         IMPLICIT NONE
 
-        ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IACT
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: H, ETU, QXU, QYU, VARCHZ
-
-        ! OUTPUT VARIABLES
-        REAL, DIMENSION(IMAX,JMAX), INTENT(OUT) :: TAUX, TAUY, TAUMAX
+        REAL, DIMENSION(IMAX,JMAX), INTENT(OUT) :: TAUX, TAUY
+        REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: TAUMAX
 
         ! LOCAL VARIABLES
         INTEGER :: I, J
@@ -136,17 +134,17 @@ CONTAINS
     END SUBROUTINE BED_SHEAR
 
 
-    ! Convert from Manning's n to equivalent roughness height, ks
-    SUBROUTINE convert_nk_strickler( imax, jmax, varchz )
+    ! CONVERT FROM MANNING'S N TO EQUIVALENT ROUGHNESS HEIGHT, KS
+    SUBROUTINE CONVERT_NK_STRICKLER( IMAX, JMAX, VARCHZ )
 
         IMPLICIT NONE
 
-        ! Input variables
-        INTEGER, INTENT(IN) :: imax, jmax
-        REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: varchz
+        ! INPUT VARIABLES
+        INTEGER, INTENT(IN) :: IMAX, JMAX
+        REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: VARCHZ
 
-        ! Local variables
-        INTEGER :: i, j
+        ! LOCAL VARIABLES
+        INTEGER :: I, J
 
         ! These approaches are only really applicable where H / ks > ~10
         ! i.e. not applicable in shallow water with small relative roughness like floodplains
@@ -160,29 +158,26 @@ CONTAINS
         ! Lots of variations of this exist where 21.1 is replaced by a different value
         ! Brownlie 1983 "Flow Depth in Sand-Bed Channels" proposed n = ks^1/6 / 8.1*g^1/2 = 0.0394*k^1/6
         ! Chow 1959 "Open Channel Hydraulics" proposed n = 0.034*ks^1/6 where ks is in ft?
-        DO j = 1, jmax
-        DO i = 1, imax
-            varchz(i,j) = ( 21.1*varchz(i,j) )**6
+        DO J = 1, JMAX
+        DO I = 1, IMAX
+            VARCHZ(I,J) = ( 21.1*VARCHZ(I,J) )**6
         END DO
         END DO
-    END SUBROUTINE convert_nk_strickler
+    END SUBROUTINE CONVERT_NK_STRICKLER
 
 
-    ! Convert from Manning's n to equivalent roughness height, ks
-    SUBROUTINE convert_nk_keulegan( imax, jmax, dp, varchz, ks )
+    ! CONVERT FROM MANNING'S N TO EQUIVALENT ROUGHNESS HEIGHT, KS
+    SUBROUTINE CONVERT_NK_KEULEGAN( IMAX, JMAX, VARCHZ, KS )
 
         IMPLICIT NONE
 
-        ! Input variables
-        INTEGER, INTENT(IN) :: imax, jmax
-        REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: dp, varchz
+        INTEGER, INTENT(IN) :: IMAX, JMAX
+        REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: VARCHZ
+        REAL, DIMENSION(IMAX,JMAX), INTENT(OUT) :: KS
 
-        ! Output variables
-        REAL, DIMENSION(IMAX,JMAX), INTENT(OUT) :: ks
-
-        ! Local variables
-        INTEGER :: i, j
-        REAL :: tmp
+        ! LOCAL VARIABLES
+        INTEGER :: I, J
+        REAL :: TMP
 
         ! These approaches are only really applicable where H / ks > ~10
         ! i.e. not applicable in shallow water with small relative roughness like floodplains
@@ -192,13 +187,13 @@ CONTAINS
         ! Reference: Keulegan, G., "Laws of turbulent flow in open channels",
         !            Research Paper 1151, National Bureau of Standards, Vol. 21 No. 6 (1938)
         ! The following equation is taken from River2D model by Uni. of Alberta (http://tinyurl.com/763wam2)
-        DO j = 1, jmax
-        DO i = 1, imax
-            tmp = dp(i,j)**0.166667 / (2.5*varchz(i,j)*sqrt(9.81))
-            tmp = exp(tmp)
-            ks(i,j) = 12.0*dp(i,j) / tmp
+        DO J = 1, JMAX
+        DO I = 1, IMAX
+            TMP = DP(I,J)**0.166667 / (2.5*VARCHZ(I,J)*SQRT(9.81))
+            TMP = EXP(TMP)
+            KS(I,J) = 12.0*DP(I,J) / TMP
         END DO
         END DO
-    END SUBROUTINE convert_nk_keulegan
+    END SUBROUTINE CONVERT_NK_KEULEGAN
 
 END MODULE ROUGHNESS
