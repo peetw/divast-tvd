@@ -100,41 +100,18 @@ CONTAINS
         ! LOCAL VARIABLES
         INTEGER :: I, J
 
-        ! OUTPUT MAX ELEVATION DATA
-        WRITE(FLUNIT,*) 'MAX WATER ELEVATION'
+        ! OUTPUT MAX ELEVATION, VELOCITY AND BED SHEAR STRESS DATA
+        WRITE(FLUNIT,*) 'MAX VALUES DURING SIMULATION'
         WRITE(FLUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX
-        WRITE(FLUNIT,*) 'VARIABLES: X (m), Y (m), H (m), E (m), IWET'
+        WRITE(FLUNIT,*) 'VARIABLES: X (m), Y (m), H (m), E (m), VMAG (m/s), TMAG (N/m2), IWET'
         DO J = 1, JMAX
             DO I = 1, IMAX
-                WRITE(FLUNIT,'(4(ES11.4,1X),L2)') (I-1)*DX, (J-1)*DX, H(I,J), ETMAX(I,J), IWET(I,J)
+                WRITE(FLUNIT,'(6(ES11.4,1X),L2)') (I-1)*DX, (J-1)*DX, H(I,J), ETMAX(I,J), UVMAX(I,J), TAUMAX(I,J), IWET(I,J)
             END DO
-            WRITE(FLUNIT,*)
+            IF( J .LT. JMAX ) THEN
+                WRITE(FLUNIT,*)
+            END IF
         END DO
-        WRITE(FLUNIT,*)
-
-        ! OUTPUT MAX VELOCITY DATA
-        WRITE(FLUNIT,*) 'MAX VELOCITY'
-        WRITE(FLUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX
-        WRITE(FLUNIT,*) 'VARIABLES: X (m), Y (m), VEL (m/s), IWET'
-        DO J = 1, JMAX
-            DO I = 1, IMAX
-                WRITE(FLUNIT,'(3(ES11.4,1X),L2)') (I-1)*DX, (J-1)*DX, UVMAX(I,J), IWET(I,J)
-            END DO
-            WRITE(FLUNIT,*)
-        END DO
-        WRITE(FLUNIT,*)
-
-        ! OUTPUT MAX BED SHEAR STRESS
-        WRITE(FLUNIT,*) 'MAX BED SHEAR STRESS'
-        WRITE(FLUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX
-        WRITE(FLUNIT,*) 'VARIABLES: X (m), Y (m), TAU (N/m2), IWET'
-        DO J = 1, JMAX
-            DO I = 1, IMAX
-                WRITE(FLUNIT,'(3(ES11.4,1X),L2)') (I-1)*DX, (J-1)*DX, TAUMAX(I,J), IWET(I,J)
-            END DO
-            WRITE(FLUNIT,*)
-        END DO
-        WRITE(FLUNIT,*)
 
     END SUBROUTINE OUTPUT_MAXVALS
 
