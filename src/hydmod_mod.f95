@@ -23,13 +23,13 @@ CONTAINS
 !                   IACT - NEEDED BY TVDX
 !
 ! ------------------------------------------------------------------------------
-    SUBROUTINE HYDMODX( IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
+    SUBROUTINE HYDMODX( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
     &                   IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
         IMPLICIT NONE
 
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
-        REAL, INTENT(IN) :: PRESET, PRESES, DET, DT, DX, CORI, BETA, EDCOEF
+        REAL, INTENT(IN) :: DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET, IALL
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: VARCHZ, QM, H
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(INOUT) :: IACT
@@ -59,7 +59,7 @@ CONTAINS
             DO I = 1, IMAX
                 IF( IALL(I,J) ) THEN    ! DRYING CHECK
                     DP(I,J) = H(I,J) + ETU(I,J)
-                    IF( DP(I,J) .GT. PRESET ) THEN
+                    IF( DP(I,J) .GT. DPMIN ) THEN
                         IACT(I,J) = .TRUE.
                         QXL(I,J) = QXU(I,J)
                         QYL(I,J) = QYU(I,J)
@@ -160,7 +160,7 @@ CONTAINS
                     END IF
 
                     DP(I,J) = H(I,J) + ETM(I,J)
-                    IF( IACT(I,J) .AND. DP(I,J).LT.PRESET ) THEN
+                    IF( IACT(I,J) .AND. DP(I,J).LT.DPMIN ) THEN
                         IACT(I,J) = .FALSE.
                         QXM(I,J) = 0.0
                         QYM(I,J) = 0.0
@@ -263,13 +263,13 @@ CONTAINS
 !                   IACT - NEEDED BY TVDY
 !
 ! ------------------------------------------------------------------------------
-    SUBROUTINE HYDMODY( IMAX, JMAX, NFLCHZ, NFLEDV, PRESET, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
+    SUBROUTINE HYDMODY( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
     &                   IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
         IMPLICIT NONE
 
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
-        REAL, INTENT(IN) :: PRESET, PRESES, DET, DT, DX, CORI, BETA, EDCOEF
+        REAL, INTENT(IN) :: DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET, IALL
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: VARCHZ, QM, H
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(INOUT) :: IACT
@@ -299,7 +299,7 @@ CONTAINS
             DO I = 1, IMAX
                 IF( IALL(I,J) ) THEN    ! DRYING CHECK
                     DP(I,J) = H(I,J) + ETU(I,J)
-                    IF( DP(I,J) .GT. PRESET ) THEN
+                    IF( DP(I,J) .GT. DPMIN ) THEN
                         IACT(I,J) = .TRUE.
                         QXL(I,J) = QXU(I,J)
                         QYL(I,J) = QYU(I,J)
@@ -400,7 +400,7 @@ CONTAINS
                     END IF
 
                     DP(I,J) = H(I,J) + ETM(I,J)
-                    IF( IACT(I,J) .AND. DP(I,J).LT.PRESET ) THEN
+                    IF( IACT(I,J) .AND. DP(I,J).LT.DPMIN ) THEN
                         IACT(I,J) = .FALSE.
                         QXM(I,J) = 0.0
                         QYM(I,J) = 0.0

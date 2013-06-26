@@ -58,17 +58,17 @@ CONTAINS
 ! ------------------------------------------------------------------------------
 !
 !>  SUBROUTINE HYDBND INTRODUCES OPEN HYDRODYNAMIC BOUNDARY CONDITION
-!!  INPUT: DX, PRESET - USED BY CULVERT TYPE OF BC
+!!  INPUT: DX, DPMIN - USED BY CULVERT TYPE OF BC
 !!
 !!  OUTPUT: ET,QX,QY,QM
 !!
 !! ------------------------------------------------------------------------------
-    SUBROUTINE HYDBND( IMAX, JMAX, TIME, DX, PRESET, H, ET, QX, QY, QM )
+    SUBROUTINE HYDBND( IMAX, JMAX, TIME, DX, DPMIN, H, ET, QX, QY, QM )
 
         IMPLICIT NONE
 
         INTEGER, INTENT(IN) :: IMAX, JMAX
-        REAL, INTENT(IN) :: TIME, DX, PRESET, H(IMAX,JMAX)
+        REAL, INTENT(IN) :: TIME, DX, DPMIN, H(IMAX,JMAX)
         REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: ET, QX, QY, QM
 
         ! Local variables
@@ -225,12 +225,12 @@ CONTAINS
         !CULVERTS
         DO N = 1, NCUL     !Culverts
             TTMP = ET(IQMCUL1(N),JQMCUL1(N)) - ET(IQMCUL2(N),JQMCUL2(N))
-            IF( TTMP.GT.PRESET .AND. H(IQMCUL1(N),JQMCUL1(N))+ET(IQMCUL1(N),JQMCUL1(N)).GT.PRESET ) THEN
+            IF( TTMP.GT.DPMIN .AND. H(IQMCUL1(N),JQMCUL1(N))+ET(IQMCUL1(N),JQMCUL1(N)).GT.DPMIN ) THEN
                 !FLOW FROM CELL 1 TO CELL 2
                 TTMP = CULAREA(N) * SQRT( 19.62*TTMP/CULLOSS(N) ) / DX / DX
                 QM(IQMCUL1(N),JQMCUL1(N)) = -TTMP
                 QM(IQMCUL2(N),JQMCUL2(N)) = TTMP
-            ELSE IF( (-TTMP).GT.PRESET .AND. H(IQMCUL2(N),JQMCUL2(N))+ET(IQMCUL2(N),JQMCUL2(N)).GT.PRESET ) THEN
+            ELSE IF( (-TTMP).GT.DPMIN .AND. H(IQMCUL2(N),JQMCUL2(N))+ET(IQMCUL2(N),JQMCUL2(N)).GT.DPMIN ) THEN
                 !FLOW FROM CELL 2 TO CELL 1
                 TTMP = CULAREA(N) * SQRT( 19.62*(-TTMP)/CULLOSS(N) ) / DX / DX
                 QM(IQMCUL2(N),JQMCUL2(N)) = -TTMP
