@@ -92,15 +92,14 @@ CONTAINS
         CALL FUFV( IMAX, JMAX, IACT, QXL, QYL, DP )
 
         !$OMP PARALLEL
-        !$OMP DO PRIVATE(I, J, IM1, IP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
+        !$OMP DO PRIVATE(I, J, IP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
-                        IM1 = I - 1
                         IP1 = I + 1
-                        IF( IACT(IP1,J) .AND. IACT(IM1,J) )  THEN
+                        IF( IACT(IP1,J) .AND. IACT(I-1,J) )  THEN
                             ! Advective acceleration and coriolis force - X direction
                             QXTMP = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J)) + DTCORI*QYL(I,J)
 
@@ -188,15 +187,14 @@ CONTAINS
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL FUFV( IMAX, JMAX, IACT, QXM, QYM, DP )
 
-        !$OMP PARALLEL DO PRIVATE(I, J, IM1, IP1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
+        !$OMP PARALLEL DO PRIVATE(I, J, IM1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
                         IM1 = I - 1
-                        IP1 = I + 1
-                        IF( IACT(IM1,J) .AND. IACT(IP1,J) )  THEN
+                        IF( IACT(IM1,J) .AND. IACT(I+1,J) )  THEN
                             ! Advective acceleration and coriolis force - X direction
                             QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(IM1,J)) + DTCORI*QYM(I,J)
 
@@ -334,15 +332,14 @@ CONTAINS
         CALL GUGV( IMAX, JMAX, IACT, QXL, QYL, DP )
 
         !$OMP PARALLEL
-        !$OMP DO PRIVATE(I, J, JM1, JP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
+        !$OMP DO PRIVATE(I, J, JP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
-                        JM1 = J - 1
                         JP1 = J + 1
-                        IF( IACT(I,JP1) .AND. IACT(I,JM1) )  THEN
+                        IF( IACT(I,JP1) .AND. IACT(I,J-1) )  THEN
                             ! Advective acceleration and coriolis force - Y direction
                             QYTMP = QYL(I,J) - DTDXBETA*(FY(I,JP1)-FY(I,J)) - DTCORI*QXL(I,J)
 
@@ -430,15 +427,14 @@ CONTAINS
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
         CALL GUGV( IMAX, JMAX, IACT, QXM, QYM, DP )
 
-        !$OMP PARALLEL DO PRIVATE(I, J, JM1, JP1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
+        !$OMP PARALLEL DO PRIVATE(I, J, JM1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
                         JM1 = J - 1
-                        JP1 = J + 1
-                        IF( IACT(I,JM1) .AND. IACT(I,JP1) )  THEN
+                        IF( IACT(I,JM1) .AND. IACT(I,J+1) )  THEN
                             ! Advective acceleration and coriolis force - Y direction
                             QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(I,JM1)) - DTCORI*QXM(I,J)
 
