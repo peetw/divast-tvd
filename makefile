@@ -12,8 +12,8 @@ MKDIR := $(OBJDIR) $(MODDIR) $(BINDIR)
 BIN := $(BINDIR)/divast-tvd
 
 # Fortran object files
-FSRC := $(wildcard $(SRCDIR)/*.f95)
-FOBJ := $(patsubst %.f95,%.o,$(subst $(SRCDIR),$(OBJDIR),$(FSRC)))
+FSRC := $(wildcard $(SRCDIR)/*.f03)
+FOBJ := $(patsubst %.f03,%.o,$(subst $(SRCDIR),$(OBJDIR),$(FSRC)))
 
 # Dependency file
 DEP = .depend
@@ -23,7 +23,7 @@ DOXYSRC = .doxyfile
 
 # Compiler options
 FC = gfortran
-FFLAGS := -c -O3 -J $(MODDIR) -std=f2003 -Wall -Warray-temporaries \
+FFLAGS := -c -O3 -J $(MODDIR) -std=f2003 -Wall -Wextra -pedantic -Warray-temporaries \
 		  -mtune=native -ffpe-trap=invalid,zero,overflow -fimplicit-none -fopenmp
 
 # Linker options
@@ -76,7 +76,7 @@ $(DEP): $(FSRC)
 -include $(DEP)
 
 # COMPILE
-$(OBJDIR)/%.o: $(SRCDIR)/%.f95
+$(OBJDIR)/%.o: $(SRCDIR)/%.f03
 	$(FC) $(FFLAGS) $< -o $@
 
 # Clean project
