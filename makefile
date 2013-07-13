@@ -82,5 +82,6 @@ $(OBJDIR)/%.o: $(SRCDIR)/%.f95
 # Clean project
 clean:
 	$(RM) $(BIN)
+	$(RM) $(DEP)
 	$(RM) $(FOBJ)
 	$(RM) $(MODDIR)/*
