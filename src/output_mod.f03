@@ -23,19 +23,14 @@ CONTAINS
         ! LOCAL VARIABLES
         INTEGER :: N
 
-        IF( TIME .GT. 0.0 ) THEN
-            TMONITOR = TMONITOR + TMONIT
-            WRITE(FLUNIT,'(2(2X,ES11.4),100(3X,6(2X,ES11.4)))') TIME, &
-    &                    ( H(IMONIT(N),JMONIT(N)), &
-    &                    ETU(IMONIT(N),JMONIT(N)), &
-    &                    QXU(IMONIT(N),JMONIT(N)), &
-    &                    QYU(IMONIT(N),JMONIT(N)), &
-    &                    TAUX(IMONIT(N),JMONIT(N)), &
-    &                    TAUY(IMONIT(N),JMONIT(N)), N=1,NMONIT )
-        ELSE
-            WRITE(FLUNIT,'(A10,A16,6X,100(5(A2,I3.2,8X),A2,I3.2,11X))') 'TIME (S)', &
-    &                    ('H',N,'E',N,'QX',N,'QY',N,'TX',N,'TY',N, N=1,NMONIT)
-        END IF
+        TMONITOR = TMONITOR + TMONIT
+        WRITE(FLUNIT,'(2(2X,ES11.4),100(3X,6(2X,ES11.4)))') TIME, &
+    &                ( H(IMONIT(N),JMONIT(N)), &
+    &                  ETU(IMONIT(N),JMONIT(N)), &
+    &                  QXU(IMONIT(N),JMONIT(N)), &
+    &                  QYU(IMONIT(N),JMONIT(N)), &
+    &                  TAUX(IMONIT(N),JMONIT(N)), &
+    &                  TAUY(IMONIT(N),JMONIT(N)), N=1,NMONIT )
 
     END SUBROUTINE OUTPUT_MONIT
 
