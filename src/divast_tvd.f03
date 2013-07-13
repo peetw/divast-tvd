@@ -104,7 +104,7 @@ PROGRAM DIVAST_TVD
         ! READ IN OBSERVATION POINTS
         CALL READ_MONIT()
 
-        IF( NMONIT .NE. 0 ) THEN
+        IF( NMONIT .GT. 0 ) THEN
             OPEN(UNIT = 12, FILE='out/'//TRIM(INFILE)//'_LST.dat', STATUS = 'UNKNOWN')
             CALL OUTPUT_MONIT( 12, IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY )
         END IF
@@ -139,8 +139,8 @@ PROGRAM DIVAST_TVD
                 DO I = 1, IMAX
                     IF( IACT(I,J) ) THEN
                         TTMP = H(I,J) + ETU(I,J)
-                        TTMP = SQRT(9.81*TTMP) + SQRT(QXU(I,J)**2+QYU(I,J)**2) / TTMP
-                        VELMAX = MERGE(TTMP, VELMAX, TTMP > VELMAX)
+                        TTMP = SQRT(9.81*TTMP) + SQRT(QXU(I,J)**2 + QYU(I,J)**2) / TTMP
+                        VELMAX = MERGE(TTMP, VELMAX, TTMP .GT. VELMAX)
                     END IF
                 END DO
             END DO
@@ -186,7 +186,7 @@ PROGRAM DIVAST_TVD
         END DO
 
         ! ALTERNATE THE OPERATORS
-        IF( NFLALT .NE. 0 ) THEN
+        IF( NFLALT .GT. 0 ) THEN
             ALTER = .NOT. ALTER
         END IF
 
@@ -199,11 +199,17 @@ PROGRAM DIVAST_TVD
             CALL HYDRO_CALC_Y()
         END IF
 
-        ! LABEL ALL THE ACTIVE CELLS
-        !$OMP PARALLEL DO
+        ! LABEL ALL THE ACTIVE CELLS AND RECORD MAXIMUM WATER LEVELS AND VELOCITIES
+        !$OMP PARALLEL DO PRIVATE(I, J, TTMP, VELMAX)
         DO J = 1, JMAX
             DO I = 1, IMAX
-                IACT(I,J) = MERGE(.TRUE., .FALSE., IALL(I,J) .AND. (H(I,J)+ETU(I,J)) .GT. DPMIN)
+                TTMP = H(I,J) + ETU(I,J)
+                IACT(I,J) = MERGE(.TRUE., .FALSE., TTMP .GT. DPMIN)
+                ETMAX(I,J) = MERGE(ETU(I,J), ETMAX(I,J), ETU(I,J) .GT. ETMAX(I,J))
+                IF( IACT(I,J) ) THEN
+                    VELMAX = SQRT(QXU(I,J)**2 + QYU(I,J)**2) / TTMP
+                    UVMAX(I,J) = MERGE(VELMAX, UVMAX(I,J), VELMAX .GT. UVMAX(I,J))
+                END IF
             END DO
         END DO
         !$OMP END PARALLEL DO
@@ -211,21 +217,8 @@ PROGRAM DIVAST_TVD
         ! CALCULATE BED SHEAR STRESSES
         CALL BED_SHEAR( IMAX, JMAX, NFLCHZ, IACT, H, ETU, QXU, QYU, VARCHZ, TAUX, TAUY, TAUMAX )
 
-        ! RECORD MAXIMUM WATER LEVELS AND VELOCITIES
-        !$OMP PARALLEL DO PRIVATE(I, J, VELMAX)
-        DO J = 1, JMAX
-            DO I = 1, IMAX
-                ETMAX(I,J) = MERGE(ETU(I,J), ETMAX(I,J), ETU(I,J) > ETMAX(I,J))
-                IF( IACT(I,J) ) THEN
-                    VELMAX = SQRT(QXU(I,J)**2 + QYU(I,J)**2) / (H(I,J)+ETU(I,J))
-                    UVMAX(I,J) = MERGE(VELMAX, UVMAX(I,J), VELMAX > UVMAX(I,J))
-                END IF
-            END DO
-        END DO
-        !$OMP END PARALLEL DO
-
         ! OUTPUT MONITORING POINT DATA
-        IF( NMONIT .GT. 0 .AND. TIME .GE. TMONITOR) THEN
+        IF( NMONIT .GT. 0 .AND. TIME .GE. TMONITOR ) THEN
             CALL OUTPUT_MONIT( 12, IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY )
         END IF
 
@@ -258,7 +251,7 @@ CONTAINS
             CALL HYDMODX( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
     &                     IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
-            IF(NFLTVD .NE. 0) THEN
+            IF(NFLTVD .GT. 0) THEN
                 CALL TVDX( IMAX, JMAX, IWET, IACT, H, ETL, QXL, QYL, ETU, QXU, QYU, DT/DX )
             END IF
         END SUBROUTINE HYDRO_CALC_X
@@ -270,7 +263,7 @@ CONTAINS
             CALL HYDMODY( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
     &                     IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
-            IF(NFLTVD .NE. 0) THEN
+            IF(NFLTVD .GT. 0) THEN
                 CALL TVDY( IMAX, JMAX, IWET, IACT, H, ETL, QXL, QYL, ETU, QXU, QYU, DT/DX )
             END IF
         END SUBROUTINE HYDRO_CALC_Y
