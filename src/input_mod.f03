@@ -273,6 +273,8 @@ CONTAINS
     ! READ IN DOMAIN DESCRIPTION
     SUBROUTINE READ_DOMAIN( IMAX, JMAX, IWET, IALL )
 
+        USE VEGETATION
+
         IMPLICIT NONE
 
         ! INPUT VARIABLES
@@ -283,33 +285,27 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER :: I, J, IM1, IP1, JM1, JP1, FL
-        INTEGER, DIMENSION(:,:), ALLOCATABLE :: IWETTMP
         FL = FLUNIT(5)
 
         ! ALLOCATE ARRAYS
-        ALLOCATE( IWET(IMAX,JMAX), IWETTMP(IMAX,JMAX), IALL(IMAX,JMAX) )
+        ALLOCATE( IWET(IMAX,JMAX), IALL(IMAX,JMAX), IVEG(IMAX,JMAX) )
 
-
+        ! READ IN AREAS
+        ! 0   - BOUNDARY OR BLOCKED CELL
+        ! 1   - ACTIVE CELL
+        ! 2-9 - VEGETATION
         WRITE(*,*) 'READING DOMAIN DESCRIPTION ...'
-
         READ(FL,'(A)')
         DO J = 1, JMAX
-            READ(FL,'(10000I1)') (IWETTMP(I, J), I = 1, IMAX)
+            READ(FL,'(10000I1)') (IVEG(I,J), I = 1, IMAX)
         END DO
 
-        ! CONVERT INTEGER 0/1 TO LOGICAL FALSE/TRUE
+        ! CONVERT INTEGER TO LOGICAL TRUE/FALSE
         DO J = 1, JMAX
         DO I = 1, IMAX
-            IF( IWETTMP(I,J) .EQ. 0 ) THEN
-                IWET(I,J) = .FALSE.
-            ELSE
-                IWET(I,J) = .TRUE.
-            END IF
+            IWET(I,J) = MERGE(.FALSE., .TRUE., IVEG(I,J) .EQ. 0)
         END DO
         END DO
-
-        ! DEALLOCATE TMP
-        DEALLOCATE( IWETTMP )
 
         ! DETERMINE IALL, WHICH INCLUDES BOTH INNER DOMAIN AND BOUNDARY
         DO J = 1, JMAX
@@ -385,66 +381,46 @@ CONTAINS
 
 
     ! READ AREAS WHERE THERE IS VEGETATION
-    SUBROUTINE READ_TREES( IMAX, JMAX, VEGZONE, VEGFOL, VEGRELFLG, VEGDENSITY, VEGPROP )
+    SUBROUTINE READ_VEG()
+
+        USE VEGETATION
 
         IMPLICIT NONE
 
-        ! INPUT VARIABLES
-        INTEGER, INTENT(IN) :: IMAX, JMAX
-
-        ! OUTPUT VARIABLES
-        LOGICAL(1), DIMENSION(:,:), ALLOCATABLE, INTENT(OUT) :: VEGZONE, VEGFOL
-        CHARACTER(LEN=1), DIMENSION(:,:), ALLOCATABLE, INTENT(OUT) :: VEGRELFLG
-        REAL, DIMENSION(:,:), ALLOCATABLE, INTENT(OUT) :: VEGDENSITY, VEGPROP
-
         ! LOCAL VARIABLES
-        CHARACTER(LEN=1) :: STATE, RELFLG
-        INTEGER :: I, J, M, N, NUMPOLY, NUMTREES, FL
-        REAL :: DENSITY, WETMASS, VOL
+        INTEGER :: I, J, NTYPES, MAXPOINTS = 0, FL
         FL = FLUNIT(7)
 
-        ! ALLOCATE ARRAYS
-        ALLOCATE( VEGZONE(IMAX,JMAX), VEGFOL(IMAX,JMAX), VEGRELFLG(IMAX,JMAX), VEGDENSITY(IMAX,JMAX), VEGPROP(IMAX,JMAX) )
+        WRITE(*,*) 'READING VEGETATIONS PROPERTIES ...'
 
-        VEGZONE = .FALSE.
-
-        ! GET NUMBER OF POLGONS
+        ! READ IN NUMBER OF VEGETATION TYPES
         READ(FL,'(A)')
-        READ(FL,*) NUMPOLY
+        READ(FL,'(10X,I10)') NTYPES
 
-        DO M = 1, NUMPOLY
+        ALLOCATE( NPOINTS(NTYPES), HEIGHT(NTYPES), CD(NTYPES), EI(NTYPES), VOGEL(NTYPES) )
 
-            READ(FL,*) NUMTREES
-            READ(FL,*) DENSITY, STATE, RELFLG, WETMASS, VOL
+        ! READ IN NUMBER OF POINTS DESCRIBING VARIATION OF AP AND WIDTH WITH HEIGHT
+        DO I = 1, NTYPES
+            READ(FL,'(10X,I10)') NPOINTS(I)
+            IF( NPOINTS(I) .GT. MAXPOINTS ) THEN
+                MAXPOINTS = NPOINTS(I)
+            END IF
+        END DO
 
-            DO N = 1, NUMTREES
-                READ(FL,*) I, J
+        ALLOCATE( HVAR(NTYPES,MAXPOINTS), AP(NTYPES,MAXPOINTS), WIDTH(NTYPES,MAXPOINTS) )
 
-                IF( I.NE.0 .OR. J.NE.0 ) THEN
-
-                    VEGZONE(I,J) = .TRUE.
-                    VEGDENSITY(I,J) = DENSITY
-
-                    IF( STATE .EQ. 'f' ) THEN
-                        VEGFOL(I,J) = .TRUE.
-                    ELSE
-                        VEGFOL(I,J) = .FALSE.
-                    END IF
-
-                    VEGRELFLG(I,J) = RELFLG
-
-                    IF( RELFLG .EQ. 'w' ) THEN
-                        VEGPROP(I,J) = WETMASS
-                    ELSE IF( RELFLG .EQ. 'v' ) THEN
-                        VEGPROP(I,J) = VOL
-                    END IF
-                END IF
+        ! READ IN VEGETATION PROPERTIES
+        DO I = 1, NTYPES
+            READ(FL,'(A)')
+            READ(FL,'(3(10X,F10.5/),10X,F10.5)') HEIGHT(I), CD(I), EI(I), VOGEL(I)
+            DO J = 1, NPOINTS(I)
+                READ(FL,*) HVAR(I,J), AP(I,J), WIDTH(I,J)
             END DO
         END DO
 
         ! CLOSE FILE
         CLOSE(FL)
 
-    END SUBROUTINE READ_TREES
+    END SUBROUTINE READ_VEG
 
 END MODULE INPUT
