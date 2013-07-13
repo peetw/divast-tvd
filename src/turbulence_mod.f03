@@ -2,8 +2,7 @@ MODULE TURBULENCE
 
     IMPLICIT NONE
 
-    REAL, PRIVATE :: GSQRT
-    PARAMETER( GSQRT = SQRT(9.81) )
+    REAL, PARAMETER, PRIVATE :: GSQRT = SQRT(9.81)
     REAL, DIMENSION(:,:), ALLOCATABLE :: EDV
 
 CONTAINS
@@ -20,6 +19,10 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER :: I, J
+        REAL :: TTMP
+
+        ! CALCULATE CONSTANTS
+        TTMP = EDCOEF * GSQRT
 
         ! CALCULATE EDDY VISCOSITY
         IF( NFLEDV .EQ. 1 ) THEN
@@ -31,7 +34,7 @@ CONTAINS
                 DO I = 2, IMAX-1
                     IF( IACT(I,J) ) THEN
                         ! e = edcoef * DP * shear-velocity ( shear vel = sqrt(tau_b / rho) = sqrt(grav*(u2+v2))/chz  )
-                        EDV(I,J) = EDCOEF*GSQRT*SQRT(QX(I,J)**2 + QY(I,J)**2) / CHZ(I,J)
+                        EDV(I,J) = TTMP * SQRT(QX(I,J)**2 + QY(I,J)**2) / CHZ(I,J)
                     END IF
                 END DO
             END DO
