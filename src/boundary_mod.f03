@@ -4,7 +4,7 @@ MODULE boundary
 
     INTEGER :: NET1, NET2, NET3, NET4, NET8, NET9, &
     &          NQX1, NQX2, NQX8, NQX9, NQY1, NQY2, NQY8, NQY9, &
-    &          NQM9, NCUL, NDATASET, NUMDATAM
+    &          NQM9, NCUL, NDATASET
     INTEGER, DIMENSION(:), ALLOCATABLE :: IET1MIN,IET1MAX,JET1MIN,JET1MAX, &
     &                                     IET2MIN,IET2MAX,JET2MIN,JET2MAX,IET2REF,JET2REF, &
     &                                     IET3MIN,IET3MAX,JET3MIN,JET3MAX,IET3REF,JET3REF, &
@@ -36,12 +36,15 @@ CONTAINS
 !       ACCORDING TO GIVEN TIDAL CURVE
 !
 ! ------------------------------------------------------------------------------
-    REAL FUNCTION VINTERP( NDATASET, NUMDATAM, NUMDATA, TDATA, VDATA, N, TIME )
+    REAL FUNCTION VINTERP( N, TIME )
 
         IMPLICIT NONE
 
-        INTEGER :: NDATASET, NUMDATAM, NUMDATA(NDATASET), N, I, IP1
-        REAL :: TDATA(NDATASET,NUMDATAM), VDATA(NDATASET,NUMDATAM), TIME
+        INTEGER, INTENT(IN) :: N
+        REAL, INTENT(IN) :: TIME
+
+        ! LOCAL VARIABLES
+        INTEGER :: I, IP1
 
         DO I = 1, NUMDATA(N)-1
             IP1 = I+1
@@ -116,7 +119,7 @@ CONTAINS
         END DO
 
         DO N = 1, NET9     !Water level (time series)
-            TTMP = VINTERP(NDATASET,NUMDATAM,NUMDATA,TDATA,VDATA,NET9DATA(N),TIME)
+            TTMP = VINTERP(NET9DATA(N),TIME)
             DO I = IET9MIN(N), IET9MAX(N)
             DO J = JET9MIN(N), JET9MAX(N)
                 ET(I,J) = TTMP
@@ -155,7 +158,7 @@ CONTAINS
         END DO
 
         DO N = 1, NQX9     !QX (time series)
-            TTMP = VINTERP(NDATASET,NUMDATAM,NUMDATA,TDATA,VDATA,NQX9DATA(N),TIME)
+            TTMP = VINTERP(NQX9DATA(N),TIME)
             DO I = IQX9MIN(N), IQX9MAX(N)
             DO J = JQX9MIN(N), JQX9MAX(N)
                 QX(I,J) = TTMP
@@ -194,7 +197,7 @@ CONTAINS
         END DO
 
         DO N = 1, NQY9     !QY (time series)
-            TTMP = VINTERP(NDATASET,NUMDATAM,NUMDATA,TDATA,VDATA,NQY9DATA(N),TIME)
+            TTMP = VINTERP(NQY9DATA(N),TIME)
             DO I = IQY9MIN(N), IQY9MAX(N)
             DO J = JQY9MIN(N), JQY9MAX(N)
                 QY(I,J) = TTMP
@@ -214,7 +217,7 @@ CONTAINS
 
         !BOUNDARY B.C. FOR QM
         DO N = 1, NQM9     !Vertical flows
-            TTMP = VINTERP(NDATASET,NUMDATAM,NUMDATA,TDATA,VDATA,NQM9DATA(N),TIME)
+            TTMP = VINTERP(NQM9DATA(N),TIME)
             DO I = IQM9MIN(N), IQM9MAX(N)
             DO J = JQM9MIN(N), JQM9MAX(N)
                 QM(I,J) = TTMP

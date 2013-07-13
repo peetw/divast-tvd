@@ -92,7 +92,7 @@ CONTAINS
         IMPLICIT NONE
 
         ! LOCAL VARIABLES
-        INTEGER :: I, J, FL
+        INTEGER :: I, J, NUMDATAM = 0, FL
         FL = FLUNIT(2)
 
         WRITE(*,*) 'READING DATA SERIES ...'
@@ -101,8 +101,6 @@ CONTAINS
         READ(FL,'(10X,I10)') NDATASET
 
         ALLOCATE( NUMDATA(NDATASET) )
-
-        NUMDATAM = 0
 
         DO I = 1, NDATASET
             READ(FL,'(10X,I10)') NUMDATA(I)
