@@ -16,12 +16,13 @@
 !!              0/F -LAND OR BOUNDARY WHERE THE NORMAL COMPUTATION IS NOT NEEDED
 !!
 !! ---------------------------------------------------------------------------------------------
-!!
+
+!  TODO: Add input checks (DPMIN > k/12, veg properties > 0.0, etc)
+
 PROGRAM DIVAST_TVD
 
         USE INPUT           ! READ INPUT DATA
         USE BOUNDARY        ! BOUNDARY CONDITION CALCULATIONS
-        USE ROUGHNESS       ! BED ROUGHNESS AND SHEAR STRESS
         USE HYDMOD          ! MAIN HYDRODYNAMICS
         USE TVD             ! TVD STEP
         USE OUTPUT          ! OUTPUT TO FILE / TERMINAL
@@ -109,7 +110,7 @@ PROGRAM DIVAST_TVD
         TAUMAX = 0.0
 
         ! CALCULATE DERIVED VALUES
-        CORI = 3.1415926 * SIN(ANGLAT * 3.1415926 / 180.0) / 21600.0
+        CORI = 2.0 * (2.0*3.1415926 / (60.0*60.0*24.0)) * SIN(ANGLAT * 3.1415926 / 180.0)
         DET = SSLOPE * DX
 
         ! INITIALIZE TIME STEPPING VARIABLES
@@ -153,7 +154,7 @@ PROGRAM DIVAST_TVD
             END IF
         END IF
 
-        ! CURRENT TIME AND TIME STEP LEVEL
+        ! CURRENT TIME AND TIME STEP
         NUMTSTEP = NUMTSTEP + 1
         TIME = TIME + DT
 
