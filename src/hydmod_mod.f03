@@ -1,4 +1,3 @@
-! TODO: Replace DT/DX**2 by DTDXSQ
 ! TODO: Ensure turbulence order is correct
 
 MODULE HYDMOD
@@ -40,7 +39,7 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER :: I, J, IM1, IP1
-        REAL :: TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
+        REAL :: TTMP, DTDX, DTDXSQ, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
         ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), &
     &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
@@ -49,6 +48,7 @@ CONTAINS
         ! =========================================
 
         DTDX = DT / DX
+        DTDXSQ = DTDX / DX
         HDT = 0.5 * DT
         HDTDXG = 0.5 * DTDX * 9.81
         DTDXBETA = DTDX * BETA
@@ -132,7 +132,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - X DIRECTION
-                            QXM(I,J) = QXTMP + 2*DT/(DX**2) * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
+                            QXM(I,J) = QXTMP + 2.0 * DTDXSQ * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
                         ELSE
                             QXM(I,J) = 0.0
                         END IF
@@ -141,7 +141,7 @@ CONTAINS
                         QYTMP = QYL(I,J) - DTDXBETA*(FY(IP1,J)-FY(I,J))
 
                         ! TURBULENCE - Y DIRECTION
-                        QYM(I,J) = QYTMP + DT/(DX**2)*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
+                        QYM(I,J) = QYTMP + DTDXSQ*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
 
                         ! CONTINUITY EQUATION - X DIRECTION
                         ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
@@ -234,7 +234,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - X DIRECTION
-                            QXTMP = QXTMP + 2*DT/(DX**2) * EDV(I,J) * (QXM(I,J)-QXM(IM1,J))
+                            QXTMP = QXTMP + 2.0 * DTDXSQ * EDV(I,J) * (QXM(I,J)-QXM(IM1,J))
                         ELSE
                             QXTMP = 0.0
                         END IF
@@ -242,7 +242,7 @@ CONTAINS
                         QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(IM1,J))
 
                         ! TURBULENCE - Y DIRECTION
-                        QYTMP = QYTMP + DT/(DX**2)*EDV(I,J)*(QXM(I,J)-QXM(IM1,J))
+                        QYTMP = QYTMP + DTDXSQ*EDV(I,J)*(QXM(I,J)-QXM(IM1,J))
 
                         ! CONTINUITY EQUATION - X DIRECTION
                         ETTMP = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
@@ -294,7 +294,7 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER :: I, J, JM1, JP1
-        REAL :: TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
+        REAL :: TTMP, DTDX, DTDXSQ, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
         ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), &
     &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
@@ -303,6 +303,7 @@ CONTAINS
         ! =========================================
 
         DTDX = DT / DX
+        DTDXSQ = DTDX / DX
         HDT = 0.5 * DT
         HDTDXG = 0.5 * DTDX * 9.81
         DTDXBETA = DTDX * BETA
@@ -386,7 +387,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - Y DIRECTION
-                            QYM(I,J) = QYTMP + 2*DT/(DX**2) * EDV(I,J) * (QYL(I,JP1)-QYL(I,J))
+                            QYM(I,J) = QYTMP + 2.0 * DTDXSQ * EDV(I,J) * (QYL(I,JP1)-QYL(I,J))
                         ELSE
                             QYM(I,J) = 0.0
                         END IF
@@ -395,7 +396,7 @@ CONTAINS
                         QXTMP = QXL(I,J) - DTDXBETA*(FX(I,JP1)-FX(I,J))
 
                         ! TURBULENCE - X DIRECTION
-                        QXM(I,J) = QXTMP + DT/(DX**2)*EDV(I,J)*(QYL(I,JP1)-QYL(I,J))
+                        QXM(I,J) = QXTMP + DTDXSQ*EDV(I,J)*(QYL(I,JP1)-QYL(I,J))
 
                         ! CONTINUITY EQUATION - Y DIRECTION
                         ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)
@@ -488,7 +489,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - Y DIRECTION
-                            QYTMP = QYTMP + 2*DT/(DX**2) * EDV(I,J) * (QYM(I,J)-QYM(I,JM1))
+                            QYTMP = QYTMP + 2.0 * DTDXSQ * EDV(I,J) * (QYM(I,J)-QYM(I,JM1))
                         ELSE
                             QYTMP = 0.0
                         END IF
@@ -496,7 +497,7 @@ CONTAINS
                         QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(I,JM1))
 
                         ! TURBULENCE - X DIRECTION
-                        QXTMP = QXTMP + DT/(DX**2)*EDV(I,J)*(QYM(I,J)-QYM(I,JM1))
+                        QXTMP = QXTMP + DTDXSQ*EDV(I,J)*(QYM(I,J)-QYM(I,JM1))
 
                         ! CONTINUITY EQUATION - Y DIRECTION
                         ETTMP = ETL(I,J) - DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)
