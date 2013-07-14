@@ -1,5 +1,3 @@
-! TODO: Ensure turbulence order is correct
-
 MODULE HYDMOD
 
     USE ROUGHNESS
@@ -138,10 +136,10 @@ CONTAINS
                         END IF
 
                         ! ADVECTIVE ACCELERATION - Y DIRECTION
-                        QYTMP = QYL(I,J) - DTDXBETA*(FY(IP1,J)-FY(I,J))
+                        QYTMP = QYL(I,J) - DTDXBETA * (FY(IP1,J)-FY(I,J))
 
                         ! TURBULENCE - Y DIRECTION
-                        QYM(I,J) = QYTMP + DTDXSQ*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
+                        QYM(I,J) = QYTMP + DTDXSQ * EDV(I,J) * (QYL(IP1,J)-QYL(I,J))
 
                         ! CONTINUITY EQUATION - X DIRECTION
                         ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
@@ -238,11 +236,12 @@ CONTAINS
                         ELSE
                             QXTMP = 0.0
                         END IF
+
                         ! ADVECTIVE ACCELERATION - Y DIRECTION
-                        QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(IM1,J))
+                        QYTMP = QYL(I,J) - DTDXBETA * (FY(I,J)-FY(IM1,J))
 
                         ! TURBULENCE - Y DIRECTION
-                        QYTMP = QYTMP + DTDXSQ*EDV(I,J)*(QXM(I,J)-QXM(IM1,J))
+                        QYTMP = QYTMP + DTDXSQ * EDV(I,J) * (QYM(I,J)-QYM(IM1,J))
 
                         ! CONTINUITY EQUATION - X DIRECTION
                         ETTMP = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
@@ -393,10 +392,10 @@ CONTAINS
                         END IF
 
                         ! ADVECTIVE ACCELERATION - X DIRECTION
-                        QXTMP = QXL(I,J) - DTDXBETA*(FX(I,JP1)-FX(I,J))
+                        QXTMP = QXL(I,J) - DTDXBETA * (FX(I,JP1)-FX(I,J))
 
                         ! TURBULENCE - X DIRECTION
-                        QXM(I,J) = QXTMP + DTDXSQ*EDV(I,J)*(QYL(I,JP1)-QYL(I,J))
+                        QXM(I,J) = QXTMP + DTDXSQ * EDV(I,J) * (QXL(I,JP1)-QXL(I,J))
 
                         ! CONTINUITY EQUATION - Y DIRECTION
                         ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)
@@ -493,11 +492,12 @@ CONTAINS
                         ELSE
                             QYTMP = 0.0
                         END IF
+
                         ! ADVECTIVE ACCELERATION - X DIRECTION
-                        QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(I,JM1))
+                        QXTMP = QXL(I,J) - DTDXBETA * (FX(I,J)-FX(I,JM1))
 
                         ! TURBULENCE - X DIRECTION
-                        QXTMP = QXTMP + DTDXSQ*EDV(I,J)*(QYM(I,J)-QYM(I,JM1))
+                        QXTMP = QXTMP + DTDXSQ * EDV(I,J) * (QXM(I,J)-QXM(I,JM1))
 
                         ! CONTINUITY EQUATION - Y DIRECTION
                         ETTMP = ETL(I,J) - DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)
