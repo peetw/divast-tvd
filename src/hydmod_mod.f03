@@ -1,3 +1,6 @@
+! TODO: Replace DT/DX**2 by DTDXSQ
+! TODO: Ensure turbulence order is correct
+
 MODULE HYDMOD
 
     USE ROUGHNESS
@@ -38,8 +41,8 @@ CONTAINS
         ! LOCAL VARIABLES
         INTEGER :: I, J, IM1, IP1
         REAL :: TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
-        ALLOCATE( CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
-    &             ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
+        ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), &
+    &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
         ! =========================================
         ! See pages 40-44 of ENT722 Section 1 notes
@@ -87,9 +90,10 @@ CONTAINS
         !$OMP END DO
         !$OMP END PARALLEL
 
+        CALL FUFV( IMAX, JMAX, IACT, QXL, QYL, DP )
+        CALL DRAG( IMAX, JMAX, IWET, IACT, QXL, QYL, QXL, DP )       ! CALCULATE VEGETATIVE DRAG FORCE
         CALL CHEZY( IMAX, JMAX, NFLCHZ, IACT, VARCHZ, QXL, QYL )     ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ ) ! CALCULATE EDDY VISCOSITY
-        CALL FUFV( IMAX, JMAX, IACT, QXL, QYL, DP )
 
         !$OMP PARALLEL
         !$OMP DO PRIVATE(I, J, IP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
@@ -100,10 +104,16 @@ CONTAINS
                         ! ACTIVE POINTS
                         IP1 = I + 1
                         IF( IACT(IP1,J) .AND. IACT(I-1,J) )  THEN
-                            ! Advective acceleration and coriolis force - X direction
-                            QXTMP = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J)) + DTCORI*QYL(I,J)
+                            ! ADVECTIVE ACCELERATION - X DIRECTION
+                            QXTMP = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J))
 
-                            ! Pressure gradient (water slope) - X direction
+                            ! CORIOLIS FORCE - X DIRECTION
+                            QXTMP = QXTMP + DTCORI*QYL(I,J)
+
+                            ! VEGATATIVE DRAG FORCE - X DIRECTION
+                            QXTMP = QXTMP - DT*VEGDRAG(I,J)
+
+                            ! PRESSURE GRADIENT (WATER SLOPE) - X DIRECTION
                             TTMP = ETL(IP1,J) - ETL(I,J)
 
                             IF( (DP(I,J).LT.PRESES .OR. DP(IP1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
@@ -112,28 +122,28 @@ CONTAINS
                                 QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IP1,J))*TTMP
                             END IF
 
-                            ! Bed friction - X direction
-                            TTMP = DTG*SQRT(QXL(I,J)**2 + QYL(I,J)**2) / (DP(I,J)*CHZ(I,J))**2
+                            ! BED FRICTION - X DIRECTION
+                            TTMP = DTG * SQRT(QXL(I,J)**2 + QYL(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QXTMP = QXTMP - TTMP*QXL(I,J)     !EXPLICIT SCHEME FOR BED FRICTION TERM
+                                QXTMP = QXTMP - TTMP*QXL(I,J)     ! EXPLICIT SCHEME FOR BED FRICTION TERM
                             ELSE
-                                QXTMP = QXTMP / (1.0+TTMP)        !SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
+                                QXTMP = QXTMP / (1.0+TTMP)        ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
                             END IF
 
-                            ! Turbulence - X direction
+                            ! TURBULENCE - X DIRECTION
                             QXM(I,J) = QXTMP + 2*DT/(DX**2) * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
                         ELSE
                             QXM(I,J) = 0.0
                         END IF
 
-                        ! Advective acceleration - Y direction
+                        ! ADVECTIVE ACCELERATION - Y DIRECTION
                         QYTMP = QYL(I,J) - DTDXBETA*(FY(IP1,J)-FY(I,J))
 
-                        ! Turbulence - Y direction
+                        ! TURBULENCE - Y DIRECTION
                         QYM(I,J) = QYTMP + DT/(DX**2)*EDV(I,J)*(QXL(IP1,J)-QXL(I,J))
 
-                        ! Continuity equation - X direction
+                        ! CONTINUITY EQUATION - X DIRECTION
                         ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
                     ELSE
                         ! INACTIVE POINTS
@@ -183,9 +193,10 @@ CONTAINS
         !$OMP END DO
         !$OMP END PARALLEL
 
+        CALL FUFV( IMAX, JMAX, IACT, QXM, QYM, DP )
+        CALL DRAG( IMAX, JMAX, IWET, IACT, QXM, QYM, QXM, DP )       ! CALCULATE VEGETATIVE DRAG FORCE
         CALL CHEZY( IMAX, JMAX, NFLCHZ, IACT, VARCHZ, QXM, QYM )     ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
-        CALL FUFV( IMAX, JMAX, IACT, QXM, QYM, DP )
 
         !$OMP PARALLEL DO PRIVATE(I, J, IM1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
@@ -195,10 +206,16 @@ CONTAINS
                         ! ACTIVE POINTS
                         IM1 = I - 1
                         IF( IACT(IM1,J) .AND. IACT(I+1,J) )  THEN
-                            ! Advective acceleration and coriolis force - X direction
-                            QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(IM1,J)) + DTCORI*QYM(I,J)
+                            ! ADVECTIVE ACCELERATION - X DIRECTION
+                            QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(IM1,J))
 
-                            ! Pressure gradient (water slope) - X direction
+                            ! CORIOLIS FORCE - X DIRECTION
+                            QXTMP = QXTMP + DTCORI*QYM(I,J)
+
+                            ! VEGETATIVE DRAG FORCE - X DIRECTION
+                            QXTMP = QXTMP - DT*VEGDRAG(I,J)
+
+                            ! PRESSURE GRADIENT (WATER SLOPE) - X DIRECTION
                             TTMP = ETM(I,J) - ETM(IM1,J)
 
                             IF( (DP(I,J).LT.PRESES .OR. DP(IM1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
@@ -207,30 +224,30 @@ CONTAINS
                                 QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IM1,J))*TTMP
                             END IF
 
-                            ! Bed friction - X direction
-                            TTMP = DTG*SQRT(QXM(I,J)**2 + QYM(I,J)**2) / (DP(I,J)*CHZ(I,J))**2
+                            ! BED FRICTION - X DIRECTION
+                            TTMP = DTG * SQRT(QXM(I,J)**2 + QYM(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QXTMP = QXTMP - TTMP*QXM(I,J)
+                                QXTMP = QXTMP - TTMP*QXM(I,J)     ! EXPLICIT SCHEME FOR BED FRICTION TERM
                             ELSE
-                                QXTMP = QXTMP / (1.0+TTMP)
+                                QXTMP = QXTMP / (1.0+TTMP)        ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
                             END IF
 
-                            ! Turbulence - X direction
+                            ! TURBULENCE - X DIRECTION
                             QXTMP = QXTMP + 2*DT/(DX**2) * EDV(I,J) * (QXM(I,J)-QXM(IM1,J))
                         ELSE
                             QXTMP = 0.0
                         END IF
-                        ! Advective acceleration - Y direction
+                        ! ADVECTIVE ACCELERATION - Y DIRECTION
                         QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(IM1,J))
 
-                        ! Turbulence - Y direction
+                        ! TURBULENCE - Y DIRECTION
                         QYTMP = QYTMP + DT/(DX**2)*EDV(I,J)*(QXM(I,J)-QXM(IM1,J))
 
-                        ! Continuity equation - X direction
+                        ! CONTINUITY EQUATION - X DIRECTION
                         ETTMP = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
 
-                        ! Final value = 1/2 * (predictor + corrector)
+                        ! FINAL VALUE = 1/2 * (PREDICTOR + CORRECTOR)
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXTMP )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYTMP )
                         ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
@@ -245,7 +262,7 @@ CONTAINS
         END DO
         !$OMP END PARALLEL DO
 
-        DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM )
+        DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM, VEGDRAG )
 
     END SUBROUTINE HYDMODX
 
@@ -278,8 +295,8 @@ CONTAINS
         ! LOCAL VARIABLES
         INTEGER :: I, J, JM1, JP1
         REAL :: TTMP, DTDX, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
-        ALLOCATE( CHZ(IMAX,JMAX), EDV(IMAX,JMAX), DP(IMAX,JMAX), FX(IMAX,JMAX), FY(IMAX,JMAX), &
-    &             ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
+        ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), &
+    &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
         ! =========================================
         ! See pages 40-44 of ENT722 Section 1 notes
@@ -327,9 +344,10 @@ CONTAINS
         !$OMP END DO
         !$OMP END PARALLEL
 
+        CALL GUGV( IMAX, JMAX, IACT, QXL, QYL, DP )
+        CALL DRAG( IMAX, JMAX, IWET, IACT, QXL, QYL, QYL, DP )       ! CALCULATE VEGETATIVE DRAG FORCE
         CALL CHEZY( IMAX, JMAX, NFLCHZ, IACT, VARCHZ, QXL, QYL )     ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ ) ! CALCULATE EDDY VISCOSITY
-        CALL GUGV( IMAX, JMAX, IACT, QXL, QYL, DP )
 
         !$OMP PARALLEL
         !$OMP DO PRIVATE(I, J, JP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
@@ -340,10 +358,16 @@ CONTAINS
                         ! ACTIVE POINTS
                         JP1 = J + 1
                         IF( IACT(I,JP1) .AND. IACT(I,J-1) )  THEN
-                            ! Advective acceleration and coriolis force - Y direction
-                            QYTMP = QYL(I,J) - DTDXBETA*(FY(I,JP1)-FY(I,J)) - DTCORI*QXL(I,J)
+                            ! ADVECTIVE ACCELERATION - Y DIRECTION
+                            QYTMP = QYL(I,J) - DTDXBETA*(FY(I,JP1)-FY(I,J))
 
-                            ! Pressure gradient (water slope) - Y direction
+                            ! CORIOLIS FORCE - Y DIRECTION
+                            QYTMP = QYTMP - DTCORI*QXL(I,J)
+
+                            ! VEGETATIVE DRAG FORCE - Y DIRECTION
+                            QYTMP = QYTMP - DT*VEGDRAG(I,J)
+
+                            ! PRESSURE GRADIENT (WATER SLOPE) - Y DIRECTION
                             TTMP = ETL(I,JP1) - ETL(I,J)
 
                             IF( (DP(I,J).LT.PRESES .OR. DP(I,JP1).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
@@ -352,28 +376,28 @@ CONTAINS
                                 QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JP1))*TTMP
                             END IF
 
-                            ! Bed friction - Y direction
-                            TTMP = DTG*SQRT(QXL(I,J)**2+QYL(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
+                            ! BED FRICTION - Y DIRECTION
+                            TTMP = DTG * SQRT(QXL(I,J)**2 + QYL(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QYTMP = QYTMP - TTMP*QYL(I,J)     !EXPLICIT SCHEME FOR BED FRICTION TERM
+                                QYTMP = QYTMP - TTMP*QYL(I,J)     ! EXPLICIT SCHEME FOR BED FRICTION TERM
                             ELSE
-                                QYTMP = QYTMP / (1.0+TTMP)        !SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
+                                QYTMP = QYTMP / (1.0+TTMP)        ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
                             END IF
 
-                            ! Turbulence - Y direction
+                            ! TURBULENCE - Y DIRECTION
                             QYM(I,J) = QYTMP + 2*DT/(DX**2) * EDV(I,J) * (QYL(I,JP1)-QYL(I,J))
                         ELSE
                             QYM(I,J) = 0.0
                         END IF
 
-                        ! Advective acceleration - X direction
+                        ! ADVECTIVE ACCELERATION - X DIRECTION
                         QXTMP = QXL(I,J) - DTDXBETA*(FX(I,JP1)-FX(I,J))
 
-                        ! Turbulence - X direction
+                        ! TURBULENCE - X DIRECTION
                         QXM(I,J) = QXTMP + DT/(DX**2)*EDV(I,J)*(QYL(I,JP1)-QYL(I,J))
 
-                        ! Continuity equation - Y direction
+                        ! CONTINUITY EQUATION - Y DIRECTION
                         ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)
                     ELSE
                         ! INACTIVE POINTS
@@ -423,9 +447,10 @@ CONTAINS
         !$OMP END DO
         !$OMP END PARALLEL
 
+        CALL GUGV( IMAX, JMAX, IACT, QXM, QYM, DP )
+        CALL DRAG( IMAX, JMAX, IWET, IACT, QXM, QYM, QYM, DP )       ! CALCULATE VEGETATIVE DRAG FORCE
         CALL CHEZY( IMAX, JMAX, NFLCHZ, IACT, VARCHZ, QXM, QYM )     ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ ) ! CALCULATE EDDY VISCOSITY
-        CALL GUGV( IMAX, JMAX, IACT, QXM, QYM, DP )
 
         !$OMP PARALLEL DO PRIVATE(I, J, JM1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
@@ -435,10 +460,16 @@ CONTAINS
                         ! ACTIVE POINTS
                         JM1 = J - 1
                         IF( IACT(I,JM1) .AND. IACT(I,J+1) )  THEN
-                            ! Advective acceleration and coriolis force - Y direction
-                            QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(I,JM1)) - DTCORI*QXM(I,J)
+                            ! ADVECTIVE ACCELERATION - Y DIRECTION
+                            QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(I,JM1))
 
-                            ! Pressure gradient (water slope) - Y direction
+                            ! CORIOLIS FORCE - Y DIRECTION
+                            QYTMP = QYTMP - DTCORI*QXM(I,J)
+
+                            ! VEGETATIVE DRAG FORCE - Y DIRECTION
+                            QYTMP = QYTMP - DT*VEGDRAG(I,J)
+
+                            ! PRESSURE GRADIENT (WATER SLOPE) - Y DIRECTION
                             TTMP = ETM(I,J) - ETM(I,JM1)
 
                             IF( (DP(I,J).LT.PRESES .OR. DP(I,JM1).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
@@ -447,30 +478,30 @@ CONTAINS
                                 QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JM1))*TTMP
                             END IF
 
-                            ! Bed friction - Y direction
-                            TTMP = DTG*SQRT(QXM(I,J)**2+QYM(I,J)**2)/(DP(I,J)*CHZ(I,J))**2
+                            ! BED FRICTION - Y DIRECTION
+                            TTMP = DTG * SQRT(QXM(I,J)**2 + QYM(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QYTMP = QYTMP - TTMP*QYM(I,J)
+                                QYTMP = QYTMP - TTMP*QYM(I,J)     ! EXPLICIT SCHEME FOR BED FRICTION TERM
                             ELSE
-                                QYTMP = QYTMP / (1.0+TTMP)
+                                QYTMP = QYTMP / (1.0+TTMP)        ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
                             END IF
 
-                            ! Turbulence - Y direction
+                            ! TURBULENCE - Y DIRECTION
                             QYTMP = QYTMP + 2*DT/(DX**2) * EDV(I,J) * (QYM(I,J)-QYM(I,JM1))
                         ELSE
                             QYTMP = 0.0
                         END IF
-                        ! Advective acceleration - X direction
+                        ! ADVECTIVE ACCELERATION - X DIRECTION
                         QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(I,JM1))
 
-                        ! Turbulence - X direction
+                        ! TURBULENCE - X DIRECTION
                         QXTMP = QXTMP + DT/(DX**2)*EDV(I,J)*(QYM(I,J)-QYM(I,JM1))
 
-                        ! Continuity equation - Y direction
+                        ! CONTINUITY EQUATION - Y DIRECTION
                         ETTMP = ETL(I,J) - DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)
 
-                        ! Final value = 1/2 * (predictor + corrector)
+                        ! FINAL VALUE = 1/2 * (PREDICTOR + CORRECTOR)
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXTMP )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYTMP )
                         ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
@@ -485,7 +516,7 @@ CONTAINS
         END DO
         !$OMP END PARALLEL DO
 
-        DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM )
+        DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM, VEGDRAG )
 
     END SUBROUTINE HYDMODY
 
