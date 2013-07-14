@@ -1,4 +1,4 @@
-MODULE boundary
+MODULE BOUNDARY
 
     IMPLICIT NONE
 
@@ -23,10 +23,11 @@ MODULE boundary
     &                                     IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2, &
     &                                     NUMDATA
 
+    REAL, PARAMETER, PRIVATE :: CW = 1.5 / SQRT(19.62)
     REAL, DIMENSION(:), ALLOCATABLE :: ET10, ET1M, ET1T, ET4WEIR, QX1, QY1, CULLOSS, CULAREA
     REAL, DIMENSION(:,:), ALLOCATABLE :: TDATA, VDATA
 
-    PRIVATE :: VINTERP
+    PRIVATE :: INTERP
 
 CONTAINS
 
@@ -36,7 +37,7 @@ CONTAINS
 !       ACCORDING TO GIVEN TIDAL CURVE
 !
 ! ------------------------------------------------------------------------------
-    REAL FUNCTION VINTERP( N, TIME )
+    REAL FUNCTION INTERP( N, TIME )
 
         IMPLICIT NONE
 
@@ -49,14 +50,14 @@ CONTAINS
         DO I = 1, NUMDATA(N)-1
             IP1 = I+1
             IF( TIME.GE.TDATA(N,I) .AND. TIME.LE.TDATA(N,IP1) ) THEN
-                VINTERP = VDATA(N,I) + (VDATA(N,IP1)-VDATA(N,I)) * (TIME-TDATA(N,I)) / (TDATA(N,IP1)-TDATA(N,I))
+                INTERP = VDATA(N,I) + (VDATA(N,IP1)-VDATA(N,I)) * (TIME-TDATA(N,I)) / (TDATA(N,IP1)-TDATA(N,I))
                 RETURN
             END IF
         END DO
 
-        STOP 'ERROR IN FUNCTION VINTERP: SIMULATION TIME EXCEEDED MAX INPUT HYDYOGRAPH TIME'
+        STOP 'ERROR IN FUNCTION BOUNDARY::INTERP'//NEW_LINE('')//'SIMULATION TIME EXCEEDED MAX INPUT HYDYOGRAPH TIME'
 
-    END FUNCTION VINTERP
+    END FUNCTION INTERP
 
 ! ------------------------------------------------------------------------------
 !
@@ -74,168 +75,178 @@ CONTAINS
         REAL, INTENT(IN) :: TIME, DX, DPMIN, H(IMAX,JMAX)
         REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: ET, QX, QY, QM
 
-        ! Local variables
+        ! LOCAL VARIABLES
         INTEGER :: N, I, J, ITMP, JTMP
         REAL :: TTMP
 
-        !BOUNDARY B.C. FOR ET
-        DO N = 1, NET1     !Water level
+        ! TIDAL WATER LEVEL
+        DO N = 1, NET1
             TTMP = ET10(N) + ET1M(N) * SIN(6.2832*TIME/ET1T(N))
             DO I = IET1MIN(N), IET1MAX(N)
-            DO J = JET1MIN(N), JET1MAX(N)
-                ET(I,J) = TTMP
-            END DO
+                DO J = JET1MIN(N), JET1MAX(N)
+                    ET(I,J) = TTMP
+                END DO
             END DO
         END DO
 
-        DO N = 1, NET2     !Zero gradient water level
+        ! ZERO GRADIENT WATER LEVEL
+        DO N = 1, NET2
             ITMP = IET2REF(N)
             JTMP = JET2REF(N)
             DO J = JET2MIN(N), JET2MAX(N)
-            DO I = IET2MIN(N), IET2MAX(N)
-                ET(I,J) = ET(I+ITMP,J+JTMP)
-            END DO
+                DO I = IET2MIN(N), IET2MAX(N)
+                    ET(I,J) = ET(I+ITMP,J+JTMP)
+                END DO
             END DO
         END DO
 
-        DO N = 1, NET3     !Zero gradient water depth
+        ! ZERO GRADIENT WATER DEPTH
+        DO N = 1, NET3
             ITMP = IET3REF(N)
             JTMP = JET3REF(N)
             DO J = JET3MIN(N), JET3MAX(N)
-            DO I = IET3MIN(N), IET3MAX(N)
-                ET(I,J) = ET(I+ITMP,J+JTMP) + H(I+ITMP,J+JTMP) - H(I,J)
-            END DO
+                DO I = IET3MIN(N), IET3MAX(N)
+                    ET(I,J) = ET(I+ITMP,J+JTMP) + H(I+ITMP,J+JTMP) - H(I,J)
+                END DO
             END DO
         END DO
 
-        DO N = 1, NET8     !2nd derivative of water level = 0
+        ! 2ND DERIVATIVE OF WATER LEVEL = 0
+        DO N = 1, NET8
             ITMP = IET8REF(N)
             JTMP = JET8REF(N)
             DO J = JET8MIN(N), JET8MAX(N)
-            DO I = IET8MIN(N), IET8MAX(N)
-                ET(I,J) = 2.0 * ET(I+ITMP,J+JTMP) - ET(I+ITMP+ITMP,J+JTMP+JTMP)
-            END DO
+                DO I = IET8MIN(N), IET8MAX(N)
+                    ET(I,J) = 2.0 * ET(I+ITMP,J+JTMP) - ET(I+ITMP+ITMP,J+JTMP+JTMP)
+                END DO
             END DO
         END DO
 
-        DO N = 1, NET9     !Water level (time series)
-            TTMP = VINTERP(NET9DATA(N),TIME)
+        ! WATER LEVEL TIME SERIES
+        DO N = 1, NET9
+            TTMP = INTERP(NET9DATA(N),TIME)
             DO I = IET9MIN(N), IET9MAX(N)
-            DO J = JET9MIN(N), JET9MAX(N)
-                ET(I,J) = TTMP
-            END DO
+                DO J = JET9MIN(N), JET9MAX(N)
+                    ET(I,J) = TTMP
+                END DO
             END DO
         END DO
 
-        !BOUNDARY B.C. FOR QX
-        DO N = 1, NQX1     !QX fixed
+        ! QX FIXED
+        DO N = 1, NQX1
             TTMP = QX1(N)
             DO I = IQX1MIN(N), IQX1MAX(N)
-            DO J = JQX1MIN(N), JQX1MAX(N)
-                QX(I,J) = TTMP
-            END DO
+                DO J = JQX1MIN(N), JQX1MAX(N)
+                    QX(I,J) = TTMP
+                END DO
             END DO
         END DO
 
-        DO N = 1, NQX2     !Zero gradient QX
+        ! ZERO GRADIENT QX
+        DO N = 1, NQX2
             ITMP = IQX2REF(N)
             JTMP = JQX2REF(N)
             DO J = JQX2MIN(N), JQX2MAX(N)
-            DO I = IQX2MIN(N), IQX2MAX(N)
-                QX(I,J) = QX(I+ITMP,J+JTMP)
-            END DO
+                DO I = IQX2MIN(N), IQX2MAX(N)
+                    QX(I,J) = QX(I+ITMP,J+JTMP)
+                END DO
             END DO
         END DO
 
-        DO N = 1, NQX8     !2nd derivative of QX = 0
+        ! 2ND DERIVATIVE OF QX = 0
+        DO N = 1, NQX8
             ITMP = IQX8REF(N)
             JTMP = JQX8REF(N)
             DO J = JQX8MIN(N), JQX8MAX(N)
-            DO I = IQX8MIN(N), IQX8MAX(N)
-                QX(I,J) = 2.0 * QX(I+ITMP,J+JTMP) - QX(I+ITMP+ITMP,J+JTMP+JTMP)
-            END DO
+                DO I = IQX8MIN(N), IQX8MAX(N)
+                    QX(I,J) = 2.0 * QX(I+ITMP,J+JTMP) - QX(I+ITMP+ITMP,J+JTMP+JTMP)
+                END DO
             END DO
         END DO
 
-        DO N = 1, NQX9     !QX (time series)
-            TTMP = VINTERP(NQX9DATA(N),TIME)
+        ! QX TIME SERIES
+        DO N = 1, NQX9
+            TTMP = INTERP(NQX9DATA(N),TIME)
             DO I = IQX9MIN(N), IQX9MAX(N)
-            DO J = JQX9MIN(N), JQX9MAX(N)
-                QX(I,J) = TTMP
-            END DO
+                DO J = JQX9MIN(N), JQX9MAX(N)
+                    QX(I,J) = TTMP
+                END DO
             END DO
         END DO
 
-        !BOUNDARY B.C. FOR QY
-        DO N = 1, NQY1     !QY fixed
+        ! QY FIXED
+        DO N = 1, NQY1
             TTMP = QY1(N)
             DO I = IQY1MIN(N), IQY1MAX(N)
-            DO J = JQY1MIN(N), JQY1MAX(N)
-                QY(I,J) = TTMP
-            END DO
+                DO J = JQY1MIN(N), JQY1MAX(N)
+                    QY(I,J) = TTMP
+                END DO
             END DO
         END DO
 
-        DO N = 1, NQY2     !Zero gradient QY
+        ! ZERO GRADIENT QY
+        DO N = 1, NQY2
             ITMP = IQY2REF(N)
             JTMP = JQY2REF(N)
             DO J = JQY2MIN(N), JQY2MAX(N)
-            DO I = IQY2MIN(N), IQY2MAX(N)
-                QY(I,J) = QY(I+ITMP,J+JTMP)
-            END DO
+                DO I = IQY2MIN(N), IQY2MAX(N)
+                    QY(I,J) = QY(I+ITMP,J+JTMP)
+                END DO
             END DO
         END DO
 
-        DO N = 1, NQY8     !2nd derivative of QY = 0
+        ! 2ND DERIVATIVE OF QY = 0
+        DO N = 1, NQY8
             ITMP = IQY8REF(N)
             JTMP = JQY8REF(N)
             DO J = JQY8MIN(N), JQY8MAX(N)
-            DO I = IQY8MIN(N), IQY8MAX(N)
-                QY(I,J) = 2.0 * QY(I+ITMP,J+JTMP) - QY(I+ITMP+ITMP,J+JTMP+JTMP)
-            END DO
+                DO I = IQY8MIN(N), IQY8MAX(N)
+                    QY(I,J) = 2.0 * QY(I+ITMP,J+JTMP) - QY(I+ITMP+ITMP,J+JTMP+JTMP)
+                END DO
             END DO
         END DO
 
-        DO N = 1, NQY9     !QY (time series)
-            TTMP = VINTERP(NQY9DATA(N),TIME)
+        ! QY TIME SERIES
+        DO N = 1, NQY9
+            TTMP = INTERP(NQY9DATA(N),TIME)
             DO I = IQY9MIN(N), IQY9MAX(N)
-            DO J = JQY9MIN(N), JQY9MAX(N)
-                QY(I,J) = TTMP
-            END DO
+                DO J = JQY9MIN(N), JQY9MAX(N)
+                    QY(I,J) = TTMP
+                END DO
             END DO
         END DO
 
-        !IT IS IMPORTANT TO IMPLEMENT THE WEIR FORMULA AFTER INTRODUCING THE VELOCITY B.C.
+        ! IT IS IMPORTANT TO IMPLEMENT THE WEIR FORMULA AFTER INTRODUCING THE VELOCITY B.C.
         DO N = 1, NET4
             DO J = JET4MIN(N), JET4MAX(N)
-            DO I = IET4MIN(N), IET4MAX(N)
-                TTMP = ( 1.5/SQRT(19.62)*SQRT(QX(I,J)*QX(I,J)+QY(I,J)*QY(I,J))/ET4WEIR(N) ) ** 0.66667
-                ET(I,J) = TTMP - H(I,J)
-            END DO
+                DO I = IET4MIN(N), IET4MAX(N)
+                    TTMP = (CW * SQRT(QX(I,J)**2 + QY(I,J)**2) / ET4WEIR(N))**0.66667
+                    ET(I,J) = TTMP - H(I,J)
+                END DO
             END DO
         END DO
 
-        !BOUNDARY B.C. FOR QM
-        DO N = 1, NQM9     !Vertical flows
-            TTMP = VINTERP(NQM9DATA(N),TIME)
+        ! VERTICAL FLOWS
+        DO N = 1, NQM9
+            TTMP = INTERP(NQM9DATA(N),TIME)
             DO I = IQM9MIN(N), IQM9MAX(N)
-            DO J = JQM9MIN(N), JQM9MAX(N)
-                QM(I,J) = TTMP
-            END DO
+                DO J = JQM9MIN(N), JQM9MAX(N)
+                    QM(I,J) = TTMP
+                END DO
             END DO
         END DO
 
-        !CULVERTS
-        DO N = 1, NCUL     !Culverts
+        ! CULVERTS
+        DO N = 1, NCUL
             TTMP = ET(IQMCUL1(N),JQMCUL1(N)) - ET(IQMCUL2(N),JQMCUL2(N))
             IF( TTMP.GT.DPMIN .AND. H(IQMCUL1(N),JQMCUL1(N))+ET(IQMCUL1(N),JQMCUL1(N)).GT.DPMIN ) THEN
-                !FLOW FROM CELL 1 TO CELL 2
-                TTMP = CULAREA(N) * SQRT( 19.62*TTMP/CULLOSS(N) ) / DX / DX
+                ! FLOW FROM CELL 1 TO CELL 2
+                TTMP = CULAREA(N) * SQRT( 19.62*TTMP/CULLOSS(N) ) / DX**2
                 QM(IQMCUL1(N),JQMCUL1(N)) = -TTMP
                 QM(IQMCUL2(N),JQMCUL2(N)) = TTMP
             ELSE IF( (-TTMP).GT.DPMIN .AND. H(IQMCUL2(N),JQMCUL2(N))+ET(IQMCUL2(N),JQMCUL2(N)).GT.DPMIN ) THEN
-                !FLOW FROM CELL 2 TO CELL 1
-                TTMP = CULAREA(N) * SQRT( 19.62*(-TTMP)/CULLOSS(N) ) / DX / DX
+                ! FLOW FROM CELL 2 TO CELL 1
+                TTMP = CULAREA(N) * SQRT( 19.62*(-TTMP)/CULLOSS(N) ) / DX**2
                 QM(IQMCUL2(N),JQMCUL2(N)) = -TTMP
                 QM(IQMCUL1(N),JQMCUL1(N)) = TTMP
             ELSE
@@ -246,4 +257,4 @@ CONTAINS
 
     END SUBROUTINE HYDBND
 
-END MODULE boundary
+END MODULE BOUNDARY
