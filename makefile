@@ -23,7 +23,7 @@ DOXYSRC = .doxyfile
 
 # Compiler options
 FC = gfortran
-FFLAGS := -c -O3 -J $(MODDIR) -std=f2003 -Wall -Wextra -pedantic -Warray-temporaries \
+FFLAGS := -c -O3 -J $(MODDIR) -std=f2003 -pedantic-errors -Wall -Wextra -Warray-temporaries -Werror \
 		  -mtune=native -ffpe-trap=invalid,zero,overflow -fimplicit-none -fopenmp
 
 # Linker options
