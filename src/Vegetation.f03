@@ -4,7 +4,6 @@ MODULE VEGETATION
 
     INTEGER, DIMENSION(:), ALLOCATABLE :: NPOINTS
     INTEGER, DIMENSION(:,:), ALLOCATABLE :: IVEG
-    REAL, PARAMETER, PRIVATE :: RHO = 1000.0
     REAL, DIMENSION(:), ALLOCATABLE :: VEGDEN, HEIGHT, CD, EI, VOGEL
     REAL, DIMENSION(:,:), ALLOCATABLE :: DPVAR, APVAR, WDVAR, VEGDRAG
 
@@ -47,13 +46,14 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER :: I, J, N
-        REAL :: AP, CDAP, CY, HT, VEL, WIDTH
+        REAL :: AP, CDAP, CY, HT, VMAG, WIDTH
+        REAL, PARAMETER :: RHO = 1000.0
 
         ! CALCULATE DRAG FORCE
-        !$OMP PARALLEL DO PRIVATE(I, J, N, AP, HT, WIDTH, VEL, CY, CDAP) SCHEDULE(DYNAMIC, 10)
+        !$OMP PARALLEL DO PRIVATE(I, J, N, AP, HT, WIDTH, VMAG, CY, CDAP) SCHEDULE(DYNAMIC, 10)
         DO J = 1, JMAX
             DO I = 1, IMAX
-                IF( IWET(I,J) .AND. IACT(I,J) ) THEN
+                IF( IACT(I,J) .AND. IWET(I,J) ) THEN
                     ! VEGETATION TYPE
                     N = IVEG(I,J)
 
@@ -70,12 +70,12 @@ CONTAINS
                         END IF
 
                         ! CALCULATE CAUCHY NUMBER
-                        VEL = SQRT(QX(I,J)**2 + QY(I,J)**2) / DP(I,J)
-                        CY = MAX(1.0, RHO * VEL**2 * AP * HT * WIDTH / EI(N))
+                        VMAG = SQRT(QX(I,J)**2 + QY(I,J)**2) / DP(I,J)
+                        CY = MAX(1.0, RHO * VMAG**2 * AP * HT * WIDTH / EI(N))
 
                         ! CALCULATE DEPTH AVERAGED DRAG FORCE IN X OR Y DIRECTION
                         CDAP = CD(N) * AP * CY**(VOGEL(N)/2.0)
-                        VEGDRAG(I,J) = 0.5 * CDAP * VEGDEN(N) * VEL * Q(I,J) / DP(I,J)
+                        VEGDRAG(I,J) = 0.5 * CDAP * VEGDEN(N) * VMAG * Q(I,J) / DP(I,J)
                     ELSE
                         VEGDRAG(I,J) = 0.0
                     END IF
