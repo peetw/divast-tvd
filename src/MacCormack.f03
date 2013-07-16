@@ -1,4 +1,4 @@
-MODULE HYDMOD
+MODULE MACCORMACK
 
     USE ADVECTION
     USE TURBULENCE
@@ -11,23 +11,17 @@ MODULE HYDMOD
 
 CONTAINS
 
-! ------------------------------------------------------------------------------
-!
-!       STANDARD MACCORMACK SCHEME IN X DIRECTION
-!       INPUT    :  NFLCHZ = 1, 2 OR 3 (CONST, MANNING OR COLEBROOK-WHITE)
-!                   ETL - WATER LEVEL AT TIME N
-!
-!       IN & OUT :  QXL,QYL - BEFORE INPUT THEY SHOULD BE VALUES AT TIME N
-!                             QXL AND QYL MAY BE ADJUSTED BY WETTING/DRYING SCHEME
-!       OUTPUT   :  ETU,QXU,QYU - VALUES AT TIME N+1
-!                   IACT - NEEDED BY TVDX
-!
-! ------------------------------------------------------------------------------
-    SUBROUTINE HYDMODX( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
-    &                   IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
+    ! ------------------------------------------------------------------------------
+    !
+    !   STANDARD MACCORMACK SCHEME IN X DIRECTION
+    !
+    ! ------------------------------------------------------------------------------
+    SUBROUTINE MACX( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
+    &                IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
         IMPLICIT NONE
 
+        ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
         REAL, INTENT(IN) :: DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET, IALL
@@ -41,10 +35,7 @@ CONTAINS
         ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), &
     &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
-        ! =========================================
-        ! See pages 40-44 of ENT722 Section 1 notes
-        ! =========================================
-
+        ! DERIVED VALUES
         DTDX = DT / DX
         DTDXSQ = DTDX / DX
         HDT = 0.5 * DT
@@ -53,12 +44,12 @@ CONTAINS
         DTG = DT * 9.81
         DTCORI = DT * CORI
 
-        ! ------------ RESET AND PREDICTOR STEP ------------
+        ! ------------ RESET MAIN VARIABLES ------------
         !$OMP PARALLEL
         !$OMP DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
-                IF( IALL(I,J) ) THEN    ! DRYING CHECK
+                IF( IALL(I,J) ) THEN
                     DP(I,J) = H(I,J) + ETU(I,J)
                     IF( DP(I,J) .GT. DPMIN ) THEN
                         IACT(I,J) = .TRUE.
@@ -93,6 +84,7 @@ CONTAINS
         CALL CHEZY( IMAX, JMAX, NFLCHZ, IACT, VARCHZ, QXL, QYL )             ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, DX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ, DP ) ! CALCULATE EDDY VISCOSITY
 
+        ! ------------ PREDICTOR STEP ------------
         !$OMP PARALLEL
         !$OMP DO PRIVATE(I, J, IP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
@@ -156,8 +148,7 @@ CONTAINS
         !$OMP END DO
 
 
-        ! -------------- CORRECTOR STEP --------------
-        ! INTRODUCE B.C.
+        ! -------------- RESET MAIN VARIABLES --------------
         !$OMP DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
@@ -197,6 +188,7 @@ CONTAINS
         CALL CHEZY( IMAX, JMAX, NFLCHZ, IACT, VARCHZ, QXM, QYM )             ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, DX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ, DP ) ! CALCULATE EDDY VISCOSITY
 
+        ! -------------- CORRECTOR STEP --------------
         !$OMP PARALLEL DO PRIVATE(I, J, IM1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
@@ -265,27 +257,20 @@ CONTAINS
 
         DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM, VEGDRAG )
 
-    END SUBROUTINE HYDMODX
+    END SUBROUTINE MACX
 
 
-
-! ------------------------------------------------------------------------------
-!
-!       STANDARD MACCORMACK SCHEME IN Y DIRECTION
-!       INPUT    :  NFLCHZ = 1, 2 OR 3 (CONST, MANNING OR COLEBROOK-WHITE)
-!                   ETL - WATER LEVEL AT TIME N
-!
-!       IN & OUT :  QXL,QYL - BEFORE INPUT THEY SHOULD BE VALUES AT TIME N
-!                             QXL AND QYL MAY BE ADJUSTED BY WETTING/DRYING SCHEME
-!       OUTPUT   :  ETU,QXU,QYU - VALUES AT TIME N+1
-!                   IACT - NEEDED BY TVDY
-!
-! ------------------------------------------------------------------------------
-    SUBROUTINE HYDMODY( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
-    &                   IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
+    ! ------------------------------------------------------------------------------
+    !
+    !   STANDARD MACCORMACK SCHEME IN Y DIRECTION
+    !
+    ! ------------------------------------------------------------------------------
+    SUBROUTINE MACY( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
+    &                IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
         IMPLICIT NONE
 
+        ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
         REAL, INTENT(IN) :: DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET, IALL
@@ -299,10 +284,7 @@ CONTAINS
         ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), &
     &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
-        ! =========================================
-        ! See pages 40-44 of ENT722 Section 1 notes
-        ! =========================================
-
+        ! DERIVED VALUES
         DTDX = DT / DX
         DTDXSQ = DTDX / DX
         HDT = 0.5 * DT
@@ -311,12 +293,12 @@ CONTAINS
         DTG = DT * 9.81
         DTCORI = DT * CORI
 
-        ! ------------ RESET AND PREDICTOR STEP ------------
+        ! ------------ RESET MAIN VARIABLES ------------
         !$OMP PARALLEL
         !$OMP DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
-                IF( IALL(I,J) ) THEN    ! DRYING CHECK
+                IF( IALL(I,J) ) THEN
                     DP(I,J) = H(I,J) + ETU(I,J)
                     IF( DP(I,J) .GT. DPMIN ) THEN
                         IACT(I,J) = .TRUE.
@@ -336,7 +318,7 @@ CONTAINS
         !$OMP DO PRIVATE(I, J)
         DO J = 2, JMAX-1
             DO I = 1, IMAX
-                IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
+                IF( IWET(I,J) .AND. IACT(I,J) ) THEN    ! THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
                     IF( (.NOT.IACT(I,J-1)) .OR. (.NOT.IACT(I,J+1)) ) THEN
                         QYL(I,J) = 0.0
                     END IF
@@ -351,6 +333,7 @@ CONTAINS
         CALL CHEZY( IMAX, JMAX, NFLCHZ, IACT, VARCHZ, QXL, QYL )             ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, DX, NFLEDV, IACT, EDCOEF, QXL, QYL, CHZ, DP ) ! CALCULATE EDDY VISCOSITY
 
+        ! ------------ PREDICTOR STEP ------------
         !$OMP PARALLEL
         !$OMP DO PRIVATE(I, J, JP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
@@ -414,8 +397,7 @@ CONTAINS
         !$OMP END DO
 
 
-        ! -------------- CORRECTOR STEP --------------
-        ! INTRODUCE B.C.
+        ! ------------ RESET MAIN VARIABLES ------------
         !$OMP DO PRIVATE(I, J)
         DO J = 1, JMAX
             DO I = 1, IMAX
@@ -425,7 +407,6 @@ CONTAINS
                         QXM(I,J) = QXL(I,J)
                         QYM(I,J) = QYL(I,J)
                     END IF
-
                     DP(I,J) = H(I,J) + ETM(I,J)
                     IF( IACT(I,J) .AND. DP(I,J).LT.DPMIN ) THEN
                         IACT(I,J) = .FALSE.
@@ -440,7 +421,7 @@ CONTAINS
         !$OMP DO PRIVATE(I, J)
         DO J = 2, JMAX-1
             DO I = 1, IMAX
-                IF( IWET(I,J) .AND. IACT(I,J) ) THEN    !THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
+                IF( IWET(I,J) .AND. IACT(I,J) ) THEN    ! THE VELOCITY AT WET/DRY INTERFACE SHOULD BE 0
                     IF( (.NOT.IACT(I,J-1)) .OR. (.NOT.IACT(I,J+1)) ) THEN
                         QYM(I,J) = 0.0
                     END IF
@@ -455,6 +436,7 @@ CONTAINS
         CALL CHEZY( IMAX, JMAX, NFLCHZ, IACT, VARCHZ, QXM, QYM )             ! CALCULATE CHEZY VALUE
         CALL EDDY( IMAX, JMAX, DX, NFLEDV, IACT, EDCOEF, QXM, QYM, CHZ, DP ) ! CALCULATE EDDY VISCOSITY
 
+        ! -------------- CORRECTOR STEP --------------
         !$OMP PARALLEL DO PRIVATE(I, J, JM1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
@@ -523,6 +505,6 @@ CONTAINS
 
         DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM, VEGDRAG )
 
-    END SUBROUTINE HYDMODY
+    END SUBROUTINE MACY
 
-END MODULE HYDMOD
+END MODULE MACCORMACK
