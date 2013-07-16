@@ -36,7 +36,7 @@ CONTAINS
         REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: ETL, QXL, QYL, ETU, QXU, QYU
 
         ! LOCAL VARIABLES
-        INTEGER :: I, J, IM1, IP1
+        INTEGER :: I, J, IM1, IM2, IP1, IP2
         REAL :: TTMP, DTDX, DTDXSQ, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
         ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), &
     &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
@@ -101,6 +101,7 @@ CONTAINS
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
                         IP1 = I + 1
+                        IP2 = MIN(IMAX, I+2)
                         IF( IACT(IP1,J) .AND. IACT(I-1,J) )  THEN
                             ! ADVECTIVE ACCELERATION - X DIRECTION
                             QXTMP = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J))
@@ -130,7 +131,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - X DIRECTION
-                            QXM(I,J) = QXTMP + 2.0 * DTDXSQ * EDV(I,J) * (QXL(IP1,J)-QXL(I,J))
+                            QXM(I,J) = QXTMP + 2.0 * DTDXSQ * EDV(I,J) * (QXL(IP2,J)-2.0*QXL(IP1,J)+QXL(I,J))
                         ELSE
                             QXM(I,J) = 0.0
                         END IF
@@ -139,7 +140,7 @@ CONTAINS
                         QYTMP = QYL(I,J) - DTDXBETA * (FY(IP1,J)-FY(I,J))
 
                         ! TURBULENCE - Y DIRECTION
-                        QYM(I,J) = QYTMP + DTDXSQ * EDV(I,J) * (QYL(IP1,J)-QYL(I,J))
+                        QYM(I,J) = QYTMP + DTDXSQ * EDV(I,J) * (QYL(IP2,J)-2.0*QYL(IP1,J)+QYL(I,J))
 
                         ! CONTINUITY EQUATION - X DIRECTION
                         ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
@@ -203,6 +204,7 @@ CONTAINS
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
                         IM1 = I - 1
+                        IM2 = MAX(1, I-2)
                         IF( IACT(IM1,J) .AND. IACT(I+1,J) )  THEN
                             ! ADVECTIVE ACCELERATION - X DIRECTION
                             QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(IM1,J))
@@ -232,7 +234,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - X DIRECTION
-                            QXTMP = QXTMP + 2.0 * DTDXSQ * EDV(I,J) * (QXM(I,J)-QXM(IM1,J))
+                            QXTMP = QXTMP + 2.0 * DTDXSQ * EDV(I,J) * (QXM(I,J)-2.0*QXM(IM1,J)+QXM(IM2,J))
                         ELSE
                             QXTMP = 0.0
                         END IF
@@ -241,7 +243,7 @@ CONTAINS
                         QYTMP = QYL(I,J) - DTDXBETA * (FY(I,J)-FY(IM1,J))
 
                         ! TURBULENCE - Y DIRECTION
-                        QYTMP = QYTMP + DTDXSQ * EDV(I,J) * (QYM(I,J)-QYM(IM1,J))
+                        QYTMP = QYTMP + DTDXSQ * EDV(I,J) * (QYM(I,J)-2.0*QYM(IM1,J)+QYM(IM2,J))
 
                         ! CONTINUITY EQUATION - X DIRECTION
                         ETTMP = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
@@ -292,7 +294,7 @@ CONTAINS
         REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: ETL, QXL, QYL, ETU, QXU, QYU
 
         ! LOCAL VARIABLES
-        INTEGER :: I, J, JM1, JP1
+        INTEGER :: I, J, JM1, JM2, JP1, JP2
         REAL :: TTMP, DTDX, DTDXSQ, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
         ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), &
     &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
@@ -357,6 +359,7 @@ CONTAINS
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
                         JP1 = J + 1
+                        JP2 = MIN(JMAX, J+2)
                         IF( IACT(I,JP1) .AND. IACT(I,J-1) )  THEN
                             ! ADVECTIVE ACCELERATION - Y DIRECTION
                             QYTMP = QYL(I,J) - DTDXBETA*(FY(I,JP1)-FY(I,J))
@@ -386,7 +389,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - Y DIRECTION
-                            QYM(I,J) = QYTMP + 2.0 * DTDXSQ * EDV(I,J) * (QYL(I,JP1)-QYL(I,J))
+                            QYM(I,J) = QYTMP + 2.0 * DTDXSQ * EDV(I,J) * (QYL(I,JP2)-2.0*QYL(I,JP1)+QYL(I,J))
                         ELSE
                             QYM(I,J) = 0.0
                         END IF
@@ -395,7 +398,7 @@ CONTAINS
                         QXTMP = QXL(I,J) - DTDXBETA * (FX(I,JP1)-FX(I,J))
 
                         ! TURBULENCE - X DIRECTION
-                        QXM(I,J) = QXTMP + DTDXSQ * EDV(I,J) * (QXL(I,JP1)-QXL(I,J))
+                        QXM(I,J) = QXTMP + DTDXSQ * EDV(I,J) * (QXL(I,JP2)-2.0*QXL(I,JP1)+QXL(I,J))
 
                         ! CONTINUITY EQUATION - Y DIRECTION
                         ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)
@@ -459,6 +462,7 @@ CONTAINS
                     IF( IACT(I,J) ) THEN
                         ! ACTIVE POINTS
                         JM1 = J - 1
+                        JM2 = MAX(1, J-2)
                         IF( IACT(I,JM1) .AND. IACT(I,J+1) )  THEN
                             ! ADVECTIVE ACCELERATION - Y DIRECTION
                             QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(I,JM1))
@@ -488,7 +492,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - Y DIRECTION
-                            QYTMP = QYTMP + 2.0 * DTDXSQ * EDV(I,J) * (QYM(I,J)-QYM(I,JM1))
+                            QYTMP = QYTMP + 2.0 * DTDXSQ * EDV(I,J) * (QYM(I,J)-2.0*QYM(I,JM1)+QYM(I,JM2))
                         ELSE
                             QYTMP = 0.0
                         END IF
@@ -497,7 +501,7 @@ CONTAINS
                         QXTMP = QXL(I,J) - DTDXBETA * (FX(I,J)-FX(I,JM1))
 
                         ! TURBULENCE - X DIRECTION
-                        QXTMP = QXTMP + DTDXSQ * EDV(I,J) * (QXM(I,J)-QXM(I,JM1))
+                        QXTMP = QXTMP + DTDXSQ * EDV(I,J) * (QXM(I,J)-2.0*QXM(I,JM1)+QXM(I,JM2))
 
                         ! CONTINUITY EQUATION - Y DIRECTION
                         ETTMP = ETL(I,J) - DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)
