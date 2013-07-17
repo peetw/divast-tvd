@@ -23,7 +23,6 @@ MODULE BOUNDARY
     &                                     IQMCUL1,JQMCUL1,IQMCUL2,JQMCUL2, &
     &                                     NUMDATA
 
-    REAL, PARAMETER, PRIVATE :: CW = 1.5 / SQRT(19.62)
     REAL, DIMENSION(:), ALLOCATABLE :: ET10, ET1M, ET1T, ET4WEIR, QX1, QY1, CULLOSS, CULAREA
     REAL, DIMENSION(:,:), ALLOCATABLE :: TDATA, VDATA
 
@@ -78,6 +77,7 @@ CONTAINS
         ! LOCAL VARIABLES
         INTEGER :: N, I, J, ITMP, JTMP
         REAL :: TTMP
+        REAL, PARAMETER :: CW = 1.5 / SQRT(19.62)
 
         ! TIDAL WATER LEVEL
         DO N = 1, NET1
