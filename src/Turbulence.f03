@@ -72,7 +72,7 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER :: I, J
-        REAL :: TTMP, USHEARSQ, YP, LSQ, SSQ
+        REAL :: TTMP, USHEARSQ, LSQ, SSQ
         REAL, PARAMETER :: GSQRT = SQRT(9.81), KARMAN = 0.41, ALPHASQ = (KARMAN / 6.0)**2, CM = 1.2
 
         IF( NFLEDV .EQ. 1 ) THEN
@@ -89,18 +89,16 @@ CONTAINS
             !$OMP END PARALLEL DO
         ELSE IF( NFLEDV .EQ. 2 ) THEN
             ! MIXING LENGTH EDDY VISCOSITY (SEE EQ.6 2004 WEIMING WU, PINGYI WANG, NOBUYUKI CHIBA)
-            !$OMP PARALLEL DO PRIVATE(I, J, USHEARSQ, TTMP, LSQ, YP, SSQ) SCHEDULE(DYNAMIC, 10)
+            !$OMP PARALLEL DO PRIVATE(I, J, USHEARSQ, TTMP, LSQ, SSQ) SCHEDULE(DYNAMIC, 10)
             DO J = 2, JMAX-1
                 DO I = 2, IMAX-1
                     IF( IACT(I,J) ) THEN
                         USHEARSQ = 9.81 * (QX(I,J)**2 + QY(I,J)**2) / CHZ(I,J)**2
                         TTMP = CM * DP(I,J)
-                        IF( TTMP .LE. DX ) THEN
-                            LSQ = (KARMAN * TTMP)**2
-                        ELSE
-                            YP = WALLDIST(I, J, IMAX, JMAX, IACT, DX, TTMP)
-                            LSQ = (KARMAN * YP)**2
+                        IF( TTMP .GT. DX ) THEN
+                            TTMP = WALLDIST(I, J, IMAX, JMAX, IACT, DX, TTMP)
                         END IF
+                        LSQ = (KARMAN * TTMP)**2
                         SSQ = ( 0.5*(QX(I+1,J)-QX(I-1,J))**2 + 0.5*(QY(I,J+1)-QY(I,J-1))**2 + &
     &                          (0.5*(QX(I,J+1)-QX(I,J-1)+QY(I+1,J)-QY(I-1,J)))**2 ) / DX**2
                         EDV(I,J) = SQRT(ALPHASQ * USHEARSQ + LSQ**2 * SSQ)
