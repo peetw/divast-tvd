@@ -57,10 +57,6 @@ PROGRAM DIVAST_TVD
         ! OPEN INPUT FILES
         CALL READ_FILENAMES( INFILE )
 
-        ! MAIN OUTPUT FILE
-        OPEN(UNIT = 13, FILE='out/'//TRIM(INFILE)//'_UVE.dat', ACCESS='SEQUENTIAL')
-
-
 ! ------------------------------------------------------------------------------
 !     READ IN COMPUTATIONAL PARAMETERS
 ! ------------------------------------------------------------------------------
@@ -78,12 +74,6 @@ PROGRAM DIVAST_TVD
 
         ! READ IN OBSERVATION POINTS
         CALL READ_MONIT()
-
-        IF( NMONIT .GT. 0 ) THEN
-            OPEN(UNIT = 12, FILE='out/'//TRIM(INFILE)//'_LST.dat', STATUS = 'UNKNOWN')
-            WRITE(12, '(A10,A16,6X,100(5(A2,I3.2,8X),A2,I3.2,11X))') 'TIME (S)', &
-    &                 ('H',I,'E',I,'QX',I,'QY',I,'TX',I,'TY',I, I=1,NMONIT)
-        END IF
 
         ! READ IN DOMAIN ZONES
         CALL READ_DOMAIN( IMAX, JMAX, IWET, IALL )
@@ -220,12 +210,12 @@ PROGRAM DIVAST_TVD
 
         ! OUTPUT MONITORING POINT DATA
         IF( NMONIT .GT. 0 .AND. TIME .GE. TMONITOR ) THEN
-            CALL OUTPUT_MONIT( 12, IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY )
+            CALL OUTPUT_MONIT( IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY )
         END IF
 
         ! OUTPUT DATA FOR WHOLE DOMAIN
         IF( TIME .GE. TOUTPUT ) THEN
-            CALL OUTPUT_DOMAIN( 13, IMAX, JMAX, TIME, DX, IWET, H, ETU, QXU, QYU, TAUX, TAUY )
+            CALL OUTPUT_DOMAIN( IMAX, JMAX, TIME, DX, IWET, H, ETU, QXU, QYU, TAUX, TAUY )
         END IF
 ! ==============================================================================
 !
@@ -236,7 +226,7 @@ PROGRAM DIVAST_TVD
 
 
         ! OUTPUT MAXIMUM VALUES OVER SIMULATION DURATION
-        CALL OUTPUT_MAXVALS( 13, IMAX, JMAX, DX, IWET, H, ETMAX, UVMAX, TAUMAX )
+        CALL OUTPUT_MAXVALS( IMAX, JMAX, DX, IWET, H, ETMAX, UVMAX, TAUMAX )
 
         ! DISPLAY PROGRAM DURATION
         CALL OUTPUT_DURATION()

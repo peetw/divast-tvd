@@ -2,51 +2,70 @@ MODULE output
 
     IMPLICIT NONE
 
-    INTEGER :: NMONIT, MSEC_START, MSEC_STOP, NUMTSTEP = 0, NUMOUT, NOUT = 0
+    INTEGER :: NMONIT, MSEC_START, MSEC_STOP, NUMTSTEP = 0, NUMOUT
+    INTEGER, PRIVATE :: NOUT = 0
+    INTEGER, PARAMETER, PRIVATE :: MONUNIT = 12, DOMUNIT = 13
     INTEGER, DIMENSION(:), ALLOCATABLE :: IMONIT, JMONIT
 
     REAL :: TMONIT, TMONITOR = 0.0, TPRINT, TOUTPUT = 0.0
 
-    PRIVATE :: NOUT
-
 CONTAINS
 
     ! OUTPUT MONITORING POINT DATA
-    SUBROUTINE OUTPUT_MONIT( FLUNIT, IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY )
+    SUBROUTINE OUTPUT_MONIT( IMAX, JMAX, TIME, H, ETU, QXU, QYU, TAUX, TAUY )
+
+        USE INPUT, ONLY : INFILE
 
         IMPLICIT NONE
 
-        INTEGER, INTENT(IN) :: FLUNIT, IMAX, JMAX
+        ! INPUT VARIABLES
+        INTEGER, INTENT(IN) :: IMAX, JMAX
         REAL, INTENT(IN) :: TIME
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: H, ETU, QXU, QYU, TAUX, TAUY
 
         ! LOCAL VARIABLES
         INTEGER :: N
 
+        ! OPEN FILE AND OUTPUT HEADER
+        IF( TMONITOR .LT. TMONIT ) THEN
+            OPEN(UNIT=MONUNIT, FILE='out/'//TRIM(INFILE)//'_LST.dat', STATUS='UNKNOWN')
+            WRITE(MONUNIT,'(A9,2X,100(A5,I4.2,5(A10,I3.2),5X))') 'TIME (S)', &
+    &                                                            ('H',N,'ET',N,'QX',N,'QY',N,'TX',N,'TY',N, N=1,NMONIT)
+        END IF
+
+        ! UPDATE TIME AND OUTPUT DATA
         TMONITOR = TMONITOR + TMONIT
-        WRITE(FLUNIT,'(2(2X,ES11.4),100(3X,6(2X,ES11.4)))') TIME, &
-    &                ( H(IMONIT(N),JMONIT(N)), &
-    &                  ETU(IMONIT(N),JMONIT(N)), &
-    &                  QXU(IMONIT(N),JMONIT(N)), &
-    &                  QYU(IMONIT(N),JMONIT(N)), &
-    &                  TAUX(IMONIT(N),JMONIT(N)), &
-    &                  TAUY(IMONIT(N),JMONIT(N)), N=1,NMONIT )
+        WRITE(MONUNIT,'(ES11.4,100(1X,6ES13.4))') TIME, &
+    &                                             ( H(IMONIT(N),JMONIT(N)), &
+    &                                               ETU(IMONIT(N),JMONIT(N)), &
+    &                                               QXU(IMONIT(N),JMONIT(N)), &
+    &                                               QYU(IMONIT(N),JMONIT(N)), &
+    &                                               TAUX(IMONIT(N),JMONIT(N)), &
+    &                                               TAUY(IMONIT(N),JMONIT(N)), N=1,NMONIT )
 
     END SUBROUTINE OUTPUT_MONIT
 
 
     ! OUTPUT DATA FOR WHOLE DOMAIN
-    SUBROUTINE OUTPUT_DOMAIN( FLUNIT, IMAX, JMAX, TIME, DX, IWET, H, ETU, QXU, QYU, TAUX, TAUY )
+    SUBROUTINE OUTPUT_DOMAIN( IMAX, JMAX, TIME, DX, IWET, H, ETU, QXU, QYU, TAUX, TAUY )
+
+        USE INPUT, ONLY : INFILE
 
         IMPLICIT NONE
 
-        INTEGER, INTENT(IN) :: FLUNIT, IMAX, JMAX
+        ! INPUT VARIABLES
+        INTEGER, INTENT(IN) :: IMAX, JMAX
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET
         REAL, INTENT(IN) :: TIME, DX
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: H, ETU, QXU, QYU, TAUX, TAUY
 
         ! LOCAL VARIABLES
         INTEGER :: I, J, N, NTVALS(8)
+
+        ! OPEN FILE
+        IF( TOUTPUT .LT. TPRINT ) THEN
+            OPEN(UNIT=DOMUNIT, FILE='out/'//TRIM(INFILE)//'_UVE.dat', ACCESS='SEQUENTIAL')
+        END IF
 
         ! UPDATE COUNTERS
         TOUTPUT = TOUTPUT + TPRINT
@@ -58,36 +77,37 @@ CONTAINS
             WRITE(*,'(1X,4(A,3X))') 'CLOCK TIME','OUTPUT NO','TIME STEP','MODEL TIME'
             WRITE(*,'(1X,A)') REPEAT('-',47)
         END IF
-        WRITE(*,'(1X,2(I2.2,":"),I2.2,5X,I3.3,A,I3.3,3X,I9,4X,ES9.3)') &
-    &             (NTVALS(N),N=5,7), NOUT, ' / ', NUMOUT, NUMTSTEP, TIME
+        WRITE(*,'(1X,2(I2.2,":"),I2.2,5X,I3.3,A,I3.3,3X,I9,4X,ES9.3)') (NTVALS(N),N=5,7), NOUT, ' / ', NUMOUT, &
+    &                                                                  NUMTSTEP, TIME
         IF( NOUT .EQ. NUMOUT ) THEN
             WRITE(*,'(1X,A)') REPEAT('-',47)
         END IF
 
         ! OUTPUT DOMAIN DATA TO FILE
         CALL SYSTEM_CLOCK( MSEC_STOP )
-        WRITE(FLUNIT,'(A,ES11.4,A,2(I8,A))') ' TIME: ', TIME, ' sec  TIME STEP: ', NUMTSTEP, &
-    &                '  DURATION: ', MSEC_STOP-MSEC_START, ' msec'
-        WRITE(FLUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX
-        WRITE(FLUNIT,*) 'VARIABLES: X (m), Y (m), H (m), E (m), QX (m2/s), QY (m2/s), TX (N/m2), TY (N/m2), IWET'
+        WRITE(DOMUNIT,'(A,ES11.4,A,2(I8,A))') ' TIME: ', TIME, ' sec  TIME STEP: ', NUMTSTEP, &
+    &                                         '  DURATION: ', MSEC_STOP-MSEC_START, ' msec'
+        WRITE(DOMUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX
+        WRITE(DOMUNIT,*) 'VARIABLES: X (m), Y (m), H (m), E (m), QX (m2/s), QY (m2/s), TX (N/m2), TY (N/m2), IWET'
         DO J = 1, JMAX
             DO I = 1, IMAX
-                WRITE(FLUNIT,'(8(ES11.4,1X),L2)') (I-1)*DX, (J-1)*DX, H(I,J), ETU(I,J), &
-    &                         QXU(I,J), QYU(I,J), TAUX(I,J), TAUY(I,J), IWET(I,J)
+                WRITE(DOMUNIT,'(8(ES11.4,1X),L2)') (I-1)*DX, (J-1)*DX, H(I,J), ETU(I,J), &
+    &                                              QXU(I,J), QYU(I,J), TAUX(I,J), TAUY(I,J), IWET(I,J)
             END DO
-            WRITE(FLUNIT,*)
+            WRITE(DOMUNIT,*)
         END DO
-        WRITE(FLUNIT,*)
+        WRITE(DOMUNIT,*)
 
     END SUBROUTINE OUTPUT_DOMAIN
 
 
     ! OUTPUT MAXIMUM VALUES OVER SIMULATION DURATION
-    SUBROUTINE OUTPUT_MAXVALS( FLUNIT, IMAX, JMAX, DX, IWET, H, ETMAX, UVMAX, TAUMAX )
+    SUBROUTINE OUTPUT_MAXVALS( IMAX, JMAX, DX, IWET, H, ETMAX, UVMAX, TAUMAX )
 
         IMPLICIT NONE
 
-        INTEGER, INTENT(IN) :: FLUNIT, IMAX, JMAX
+        ! INPUT VARIABLES
+        INTEGER, INTENT(IN) :: IMAX, JMAX
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET
         REAL, INTENT(IN) :: DX
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: H, ETMAX, UVMAX, TAUMAX
@@ -96,15 +116,15 @@ CONTAINS
         INTEGER :: I, J
 
         ! OUTPUT MAX ELEVATION, VELOCITY AND BED SHEAR STRESS DATA
-        WRITE(FLUNIT,*) 'MAX VALUES DURING SIMULATION'
-        WRITE(FLUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX
-        WRITE(FLUNIT,*) 'VARIABLES: X (m), Y (m), H (m), E (m), VMAG (m/s), TMAG (N/m2), IWET'
+        WRITE(DOMUNIT,*) 'MAX VALUES DURING SIMULATION'
+        WRITE(DOMUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX
+        WRITE(DOMUNIT,*) 'VARIABLES: X (m), Y (m), H (m), E (m), VMAG (m/s), TMAG (N/m2), IWET'
         DO J = 1, JMAX
             DO I = 1, IMAX
-                WRITE(FLUNIT,'(6(ES11.4,1X),L2)') (I-1)*DX, (J-1)*DX, H(I,J), ETMAX(I,J), UVMAX(I,J), TAUMAX(I,J), IWET(I,J)
+                WRITE(DOMUNIT,'(6(ES11.4,1X),L2)') (I-1)*DX, (J-1)*DX, H(I,J), ETMAX(I,J), UVMAX(I,J), TAUMAX(I,J), IWET(I,J)
             END DO
             IF( J .LT. JMAX ) THEN
-                WRITE(FLUNIT,*)
+                WRITE(DOMUNIT,*)
             END IF
         END DO
 
@@ -126,7 +146,6 @@ CONTAINS
         IMINUTE = (ITOTAL - 3600*1000*IHOUR) / (60*1000)
         ISEC = (ITOTAL - 3600*1000*IHOUR - 60*1000*IMINUTE) / 1000
         WRITE(*,'(/1X,A,I3,A,I2,A,I2,A//)') 'MODELLING COMPLETED IN: ', IHOUR, ' (h) ', IMINUTE, ' (m) ', ISEC, ' (s)'
-!        WRITE(*,'(/1X,A,I3,A,I2,A,I2,A//)') 'ELAPSED TIME: ', IHOUR, ' (h) ', IMINUTE, ' (m) ', ISEC, ' (s)'
 
     END SUBROUTINE OUTPUT_DURATION
 
