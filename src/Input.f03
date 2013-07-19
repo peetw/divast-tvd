@@ -71,7 +71,7 @@ CONTAINS
         INTEGER :: FL
         FL = FLUNIT(1)
 
-        WRITE(*,*) 'READING CONTROL PARAMETERS ...'
+        WRITE(*,'(/1X,A)') 'READING CONTROL PARAMETERS...'
 
         READ(FL,'(A)')
         READ(FL,'(5(10X,I10/),10X,I10)') IMAX, JMAX, NFLTVD, NFLALT, NFLCHZ, NFLEDV
@@ -95,7 +95,7 @@ CONTAINS
         INTEGER :: I, J, NUMDATAM = 0, FL
         FL = FLUNIT(2)
 
-        WRITE(*,*) 'READING DATA SERIES ...'
+        WRITE(*,*) 'READING HYDROGRAPHS...'
 
         READ(FL,'(A)')
         READ(FL,'(10X,I10)') NDATASET
@@ -135,7 +135,7 @@ CONTAINS
         FL = FLUNIT(3)
 
         ! READ IN BOUNDARY CONDITIONS
-        WRITE(*,*) 'READING BOUNDARY CONDITIONS ...'
+        WRITE(*,*) 'READING BOUNDARY CONDITIONS...'
 
         READ(FL,'(A)')
 
@@ -252,7 +252,7 @@ CONTAINS
         INTEGER :: I, FL
         FL = FLUNIT(4)
 
-        WRITE(*,*) 'READING MONITORING CONTROL ...'
+        WRITE(*,*) 'READING MONITORING POINTS...'
 
         READ(FL,'(A)')
         READ(FL,'(10X,I10)') NMONIT
@@ -294,7 +294,7 @@ CONTAINS
         ! 0   - BOUNDARY OR BLOCKED CELL
         ! 1   - ACTIVE CELL
         ! 2-9 - VEGETATION
-        WRITE(*,*) 'READING DOMAIN DESCRIPTION ...'
+        WRITE(*,*) 'READING DOMAIN DESCRIPTION...'
         READ(FL,'(A)')
         DO J = 1, JMAX
             READ(FL,'(10000I1)') (IVEG(I,J), I = 1, IMAX)
@@ -351,7 +351,7 @@ CONTAINS
     &             VARCHZ(IMAX,JMAX), QM(IMAX,JMAX), ETMAX(IMAX,JMAX), UVMAX(IMAX,JMAX) )
 
 
-        WRITE(*,*) 'READING GROUND ELEVATION AND INITIAL CONDITIONS ...'
+        WRITE(*,*) 'READING INITIAL CONDITIONS...'
 
         READ(FL,'(A)')
 
@@ -391,7 +391,7 @@ CONTAINS
         INTEGER :: I, J, NTYPES, MAXPOINTS = 0, FL
         FL = FLUNIT(7)
 
-        WRITE(*,*) 'READING VEGETATIONS PROPERTIES ...'
+        WRITE(*,*) 'READING VEGETATION PROPERTIES...'
 
         ! READ IN NUMBER OF VEGETATION TYPES
         READ(FL,'(A)')

@@ -125,7 +125,8 @@ CONTAINS
         IHOUR = ITOTAL / (3600*1000)
         IMINUTE = (ITOTAL - 3600*1000*IHOUR) / (60*1000)
         ISEC = (ITOTAL - 3600*1000*IHOUR - 60*1000*IMINUTE) / 1000
-        WRITE(*,'(/A,I3,A,I2,A,I2,A//)') ' MODELLING COMPLETED - TIME TAKEN: ', IHOUR, ' (h) ', IMINUTE, ' (m) ', ISEC, ' (s)'
+        WRITE(*,'(/1X,A,I3,A,I2,A,I2,A//)') 'MODELLING COMPLETED IN: ', IHOUR, ' (h) ', IMINUTE, ' (m) ', ISEC, ' (s)'
+!        WRITE(*,'(/1X,A,I3,A,I2,A,I2,A//)') 'ELAPSED TIME: ', IHOUR, ' (h) ', IMINUTE, ' (m) ', ISEC, ' (s)'
 
     END SUBROUTINE OUTPUT_DURATION
 
