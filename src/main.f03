@@ -23,10 +23,10 @@ PROGRAM DIVAST_TVD
 
         !$ USE OMP_LIB      ! OPENMP FUNCTIONS
         USE INPUT           ! READ INPUT DATA
-        USE BOUNDARY        ! BOUNDARY CONDITION CALCULATIONS
+        USE BOUNDARY        ! BOUNDARY CONDITIONS
         USE MACCORMACK      ! MAIN HYDRODYNAMICS
         USE TVD             ! TVD STEP
-        USE OUTPUT          ! OUTPUT TO FILE / TERMINAL
+        USE OUTPUT          ! OUTPUT DATA
 
         IMPLICIT NONE
 
@@ -54,12 +54,13 @@ PROGRAM DIVAST_TVD
         ! BEGIN TIMING
         CALL SYSTEM_CLOCK( MSEC_START )
 
-        ! OPEN INPUT FILES
-        CALL READ_FILENAMES( INFILE )
 
 ! ------------------------------------------------------------------------------
-!     READ IN COMPUTATIONAL PARAMETERS
+!     READ IN PARAMETERS
 ! ------------------------------------------------------------------------------
+
+        ! OPEN INPUT FILES
+        CALL READ_FILENAMES()
 
         ! READ IN CONTROL PARAMETERS
         CALL READ_PARAMS( IMAX, JMAX, NFLTVD, NFLALT, NFLCHZ, NFLEDV, &
@@ -75,7 +76,7 @@ PROGRAM DIVAST_TVD
         ! READ IN OBSERVATION POINTS
         CALL READ_MONIT()
 
-        ! READ IN DOMAIN ZONES
+        ! READ IN DOMAIN DESCRIPTION
         CALL READ_DOMAIN( IMAX, JMAX, IWET, IALL )
 
         ! READ IN HEIGHTS BELOW PRESCRIBED DATUM (BED LEVEL), ABOVE DATUM AND DISCHARGES (INITIAL VALUES)
@@ -232,7 +233,9 @@ PROGRAM DIVAST_TVD
         CALL OUTPUT_DURATION()
 
 
-
+! ------------------------------------------------------------------------------
+!     HELPER FUNCTIONS
+! ------------------------------------------------------------------------------
 CONTAINS
 
         ! WRAPPER TO CALL X DIRECTION HYDRODYNAMIC CALCULATIONS
