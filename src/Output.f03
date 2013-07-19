@@ -1,4 +1,4 @@
-MODULE output
+MODULE OUTPUT
 
     IMPLICIT NONE
 
@@ -123,9 +123,7 @@ CONTAINS
             DO I = 1, IMAX
                 WRITE(DOMUNIT,'(6(ES11.4,1X),L2)') (I-1)*DX, (J-1)*DX, H(I,J), ETMAX(I,J), UVMAX(I,J), TAUMAX(I,J), IWET(I,J)
             END DO
-            IF( J .LT. JMAX ) THEN
-                WRITE(DOMUNIT,*)
-            END IF
+            WRITE(DOMUNIT,*)
         END DO
 
     END SUBROUTINE OUTPUT_MAXVALS
@@ -149,4 +147,4 @@ CONTAINS
 
     END SUBROUTINE OUTPUT_DURATION
 
-END MODULE output
+END MODULE OUTPUT
