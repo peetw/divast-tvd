@@ -42,34 +42,38 @@ CONTAINS
                 IF( IACT(I,J) ) THEN
                     IM1 = I - 1
                     IP1 = I + 1
-                    IF( (I.EQ.1) .OR. (I.EQ.IMAX) ) THEN
-                        RPLUS = 1.0
-                        RMINUS = 1.0
-                    ELSE IF( IACT(IM1,J) .AND. IACT(IP1,J) )  THEN
+                    IF( I.EQ.1 .OR. I.EQ.IMAX .OR. .NOT.IACT(IM1,J) .OR. .NOT.IACT(IP1,J) ) THEN
+                        GMINUS(I,J) = 0.0
+                        GPLUS(I,J) = 0.0
+                    ELSE
+                        ! NUMERATOR FOR RPLUS & RMINUS CALCULATIONS
                         TTMP = DETM1(I,J)*DETM1(IP1,J) + DQXM1(I,J)*DQXM1(IP1,J) + DQYM1(I,J)*DQYM1(IP1,J)
+
+                        ! LOCAL COURANT NUMBER
+                        DPTMP = H(I,J) + ETL(I,J)
+                        CR = DTDX * (ABS(QXL(I,J)/DPTMP) + SQRT(9.81*DPTMP))
+                        IF(CR .LT. 0.5) THEN
+                            CR = 0.5 * CR * (1.0-CR)
+                        ELSE
+                            CR = 0.125
+                        END IF
+
+                        ! GMINUS
                         IF( I .EQ. 2 )  THEN
-                            RMINUS = 1.0        !FORCE ZERO FLUX AT THE FIRST CELL INTERFACE
+                            GMINUS(I,J) = 0.0
                         ELSE
-                            RMINUS = TTMP / ( 1.0E-15 + DETM1(I,J)**2 + DQXM1(I,J)**2 + DQYM1(I,J)**2 )
+                            RMINUS = TTMP / (1.0E-15 + DETM1(I,J)**2 + DQXM1(I,J)**2 + DQYM1(I,J)**2)
+                            GMINUS(I,J) = CR * (1.0 - MAX(0.0, MIN(2.0*RMINUS, 1.0)))
                         END IF
+
+                        ! GPLUS
                         IF( I .EQ. IMAX-1 )  THEN
-                            RPLUS = 1.0         !FORCE ZERO FLUX AT THE LAST CELL INTERFACE
+                            GPLUS(I,J) = 0.0
                         ELSE
-                            RPLUS = TTMP / ( 1.0E-15 + DETM1(IP1,J)**2 + DQXM1(IP1,J)**2 + DQYM1(IP1,J)**2 )
+                            RPLUS = TTMP / (1.0E-15 + DETM1(IP1,J)**2 + DQXM1(IP1,J)**2 + DQYM1(IP1,J)**2)
+                            GPLUS(I,J) = CR * (1.0 - MAX(0.0, MIN(2.0*RPLUS, 1.0)))
                         END IF
-                    ELSE
-                        RPLUS = 1.0
-                        RMINUS = 1.0
                     END IF
-                    DPTMP = H(I,J) + ETL(I,J)
-                    CR = DTDX * ( ABS(QXL(I,J)/DPTMP) + SQRT(9.81*DPTMP) ) !Local courant no. !!!
-                    IF(CR .LT. 0.5) THEN
-                        TTMP = 0.5 * CR * (1.0-CR)
-                    ELSE
-                        TTMP = 0.125
-                    END IF
-                    GPLUS(I,J) = TTMP * ( 1.0 - MAX( 0.0, MIN(2.0*RPLUS,1.0) ) )
-                    GMINUS(I,J) = TTMP * ( 1.0 - MAX( 0.0, MIN(2.0*RMINUS,1.0) ) )
                 END IF
             END DO
         END DO
@@ -151,34 +155,38 @@ CONTAINS
             JP1 = J + 1
             DO I = 2, IMAX - 1
                 IF( IACT(I,J) ) THEN
-                    IF( (J.EQ.1) .OR. (J.EQ.JMAX) ) THEN
-                        RPLUS = 1.0
-                        RMINUS = 1.0
-                    ELSE IF( IACT(I,JM1) .AND. IACT(I,JP1) )  THEN
+                    IF( J.EQ.1 .OR. J.EQ.JMAX .OR. .NOT.IACT(I,JM1) .OR. .NOT.IACT(I,JP1) ) THEN
+                        GMINUS(I,J) = 0.0
+                        GPLUS(I,J) = 0.0
+                    ELSE
+                        ! NUMERATOR FOR RPLUS & RMINUS CALCULATIONS
                         TTMP = DETM1(I,J)*DETM1(I,JP1) + DQXM1(I,J)*DQXM1(I,JP1) + DQYM1(I,J)*DQYM1(I,JP1)
+
+                        ! LOCAL COURANT NUMBER
+                        DPTMP = H(I,J) + ETL(I,J)
+                        CR = DTDX * (ABS(QYL(I,J)/DPTMP) + SQRT(9.81*DPTMP))
+                        IF(CR .LT. 0.5) THEN
+                            CR = 0.5 * CR * (1.0-CR)
+                        ELSE
+                            CR = 0.125
+                        END IF
+
+                        ! GMINUS
                         IF( J .EQ. 2 )  THEN
-                            RMINUS = 1.0        !FORCE ZERO FLUX AT THE FIRST CELL INTERFACE
+                            GMINUS(I,J) = 0.0
                         ELSE
-                            RMINUS = TTMP / ( 1.0E-15 + DETM1(I,J)**2 + DQXM1(I,J)**2 + DQYM1(I,J)**2 )
+                            RMINUS = TTMP / (1.0E-15 + DETM1(I,J)**2 + DQXM1(I,J)**2 + DQYM1(I,J)**2)
+                            GMINUS(I,J) = CR * (1.0 - MAX(0.0, MIN(2.0*RMINUS, 1.0)))
                         END IF
+
+                        ! GPLUS
                         IF( J .EQ. JMAX-1 )  THEN
-                            RPLUS = 1.0         !FORCE ZERO FLUX AT THE LAST CELL INTERFACE
+                            GPLUS(I,J) = 0.0
                         ELSE
-                            RPLUS = TTMP / ( 1.0E-15 + DETM1(I,JP1)**2 + DQXM1(I,JP1)**2 + DQYM1(I,JP1)**2 )
+                            RPLUS = TTMP / (1.0E-15 + DETM1(I,JP1)**2 + DQXM1(I,JP1)**2 + DQYM1(I,JP1)**2)
+                            GPLUS(I,J) = CR * (1.0 - MAX(0.0, MIN(2.0*RPLUS, 1.0)))
                         END IF
-                    ELSE
-                        RPLUS = 1.0
-                        RMINUS = 1.0
                     END IF
-                    DPTMP = H(I,J) + ETL(I,J)
-                    CR = DTDX * ( ABS(QYL(I,J)/DPTMP) + SQRT(9.81*DPTMP) )
-                    IF(CR .LT. 0.5) THEN
-                        TTMP = 0.5 * CR * (1.0-CR)
-                    ELSE
-                        TTMP = 0.125
-                    END IF
-                    GPLUS(I,J) = TTMP * ( 1.0 - MAX( 0.0, MIN(2.0*RPLUS,1.0) ) )
-                    GMINUS(I,J) = TTMP * ( 1.0 - MAX( 0.0, MIN(2.0*RMINUS,1.0) ) )
                 END IF
             END DO
         END DO
