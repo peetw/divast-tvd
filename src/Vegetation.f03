@@ -5,7 +5,7 @@ MODULE VEGETATION
     INTEGER, DIMENSION(:), ALLOCATABLE :: NPOINTS
     INTEGER, DIMENSION(:,:), ALLOCATABLE :: IVEG
     REAL, DIMENSION(:), ALLOCATABLE :: VEGDEN, HEIGHT, CD, EI, VOGEL
-    REAL, DIMENSION(:,:), ALLOCATABLE :: DPVAR, APVAR, WDVAR, VEGDRAG
+    REAL, DIMENSION(:,:), ALLOCATABLE :: DPVAR, APVAR, WDVAR, VEGDRAG, VEGPOROS
 
     PRIVATE :: INTERP
 
@@ -46,8 +46,8 @@ CONTAINS
 
         ! LOCAL VARIABLES
         INTEGER :: I, J, N
-        REAL :: AP, CDAP, CY, HT, VMAG, WIDTH
-        REAL, PARAMETER :: RHO = 1000.0
+        REAL :: AP, CDAP, CY, HT, VMAG, WIDTH, WDAVRG
+        REAL, PARAMETER :: RHO = 1000.0, PI4 = 3.1415926 / 4.0
 
         ! CALCULATE DRAG FORCE
         !$OMP PARALLEL DO PRIVATE(I, J, N, AP, HT, WIDTH, VMAG, CY, CDAP) SCHEDULE(DYNAMIC, 10)
@@ -57,7 +57,7 @@ CONTAINS
                     ! VEGETATION TYPE
                     N = IVEG(I,J)
 
-                    IF( VEGDEN(N) .GT. 0 ) THEN
+                    IF( VEGDEN(N) .GT. 0.0 ) THEN
                         ! CHECK IF VEGETATION IS SUBMERGED
                         IF( DP(I,J) .GT. HEIGHT(N) ) THEN
                             AP = APVAR(N,NPOINTS(N))
@@ -69,16 +69,23 @@ CONTAINS
                             WIDTH = INTERP(N, DP(I,J), WDVAR)
                         END IF
 
+                        ! CALCULATE BLOCKAGE EFFECT DUE TO VEGETATION
+                        WDAVRG = 0.5 * (WIDTH + WDVAR(N,1))
+                        VEGPOROS(I,J) = MAX(0.0, 1.0 - PI4 * WDAVRG**2 * VEGDEN(N))
+
                         ! CALCULATE CAUCHY NUMBER
                         VMAG = SQRT(QX(I,J)**2 + QY(I,J)**2) / DP(I,J)
                         CY = MAX(1.0, RHO * VMAG**2 * AP * HT * WIDTH / EI(N))
 
                         ! CALCULATE DEPTH AVERAGED DRAG FORCE IN X OR Y DIRECTION
-                        CDAP = CD(N) * AP * CY**(VOGEL(N)/2.0)
+                        CDAP = CD(N) * AP * CY**(0.5*VOGEL(N))
                         VEGDRAG(I,J) = 0.5 * CDAP * VEGDEN(N) * VMAG * Q(I,J) / DP(I,J)
                     ELSE
+                        VEGPOROS(I,J) = 1.0
                         VEGDRAG(I,J) = 0.0
                     END IF
+                ELSE
+                    VEGPOROS(I,J) = 1.0
                 END IF
             END DO
         END DO

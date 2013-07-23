@@ -32,7 +32,7 @@ CONTAINS
         ! LOCAL VARIABLES
         INTEGER :: I, J, IM1, IM2, IP1, IP2
         REAL :: TTMP, DTDX, DTDXSQ, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
-        ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), &
+        ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), VEGPOROS(IMAX,JMAX), &
     &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
         ! DERIVED VALUES
@@ -117,9 +117,9 @@ CONTAINS
                             TTMP = DTG * SQRT(QXL(I,J)**2 + QYL(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QXTMP = QXTMP - TTMP*QXL(I,J)     ! EXPLICIT SCHEME FOR BED FRICTION TERM
+                                QXTMP = QXTMP - VEGPOROS(I,J)*TTMP*QXL(I,J) ! EXPLICIT SCHEME FOR BED FRICTION TERM
                             ELSE
-                                QXTMP = QXTMP / (1.0+TTMP)        ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
+                                QXTMP = QXTMP / (1.0 + VEGPOROS(I,J)*TTMP)  ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
                             END IF
 
                             ! TURBULENCE - X DIRECTION
@@ -135,10 +135,10 @@ CONTAINS
                         QYM(I,J) = QYTMP + DTDXSQ * EDV(I,J) * (QYL(IP2,J)-2.0*QYL(IP1,J)+QYL(I,J))
 
                         ! CONTINUITY EQUATION - X DIRECTION
-                        ETM(I,J) = ETL(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)
+                        ETM(I,J) = ETL(I,J) + (-DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
                     ELSE
                         ! INACTIVE POINTS
-                        ETM(I,J) = ETL(I,J) - DTDX*(QXL(I+1,J)-QXL(I,J)) + HDT*QM(I,J)
+                        ETM(I,J) = ETL(I,J) + (-DTDX*(QXL(I+1,J)-QXL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
                         QXM(I,J) = QXL(I,J)
                         QYM(I,J) = QYL(I,J)
                     END IF
@@ -220,9 +220,9 @@ CONTAINS
                             TTMP = DTG * SQRT(QXM(I,J)**2 + QYM(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QXTMP = QXTMP - TTMP*QXM(I,J)     ! EXPLICIT SCHEME FOR BED FRICTION TERM
+                                QXTMP = QXTMP - VEGPOROS(I,J)*TTMP*QXM(I,J) ! EXPLICIT SCHEME FOR BED FRICTION TERM
                             ELSE
-                                QXTMP = QXTMP / (1.0+TTMP)        ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
+                                QXTMP = QXTMP / (1.0 + VEGPOROS(I,J)*TTMP)  ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
                             END IF
 
                             ! TURBULENCE - X DIRECTION
@@ -238,7 +238,7 @@ CONTAINS
                         QYTMP = QYTMP + DTDXSQ * EDV(I,J) * (QYM(I,J)-2.0*QYM(IM1,J)+QYM(IM2,J))
 
                         ! CONTINUITY EQUATION - X DIRECTION
-                        ETTMP = ETL(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)
+                        ETTMP = ETL(I,J) + (-DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
 
                         ! FINAL VALUE = 1/2 * (PREDICTOR + CORRECTOR)
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXTMP )
@@ -246,7 +246,7 @@ CONTAINS
                         ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                     ELSE
                         ! INACTIVE POINTS
-                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J)-DTDX*(QXM(I,J)-QXM(I-1,J))+HDT*QM(I,J) )
+                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J) + (-DTDX*(QXM(I,J)-QXM(I-1,J)) + HDT*QM(I,J)) / VEGPOROS(I,J) )
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXL(I,J) )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYL(I,J) )
                     END IF
@@ -255,7 +255,7 @@ CONTAINS
         END DO
         !$OMP END PARALLEL DO
 
-        DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM, VEGDRAG )
+        DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM, VEGDRAG, VEGPOROS )
 
     END SUBROUTINE MACX
 
@@ -281,7 +281,7 @@ CONTAINS
         ! LOCAL VARIABLES
         INTEGER :: I, J, JM1, JM2, JP1, JP2
         REAL :: TTMP, DTDX, DTDXSQ, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
-        ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), &
+        ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), VEGPOROS(IMAX,JMAX), &
     &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
 
         ! DERIVED VALUES
@@ -366,9 +366,9 @@ CONTAINS
                             TTMP = DTG * SQRT(QXL(I,J)**2 + QYL(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QYTMP = QYTMP - TTMP*QYL(I,J)     ! EXPLICIT SCHEME FOR BED FRICTION TERM
+                                QYTMP = QYTMP - VEGPOROS(I,J)*TTMP*QYL(I,J) ! EXPLICIT SCHEME FOR BED FRICTION TERM
                             ELSE
-                                QYTMP = QYTMP / (1.0+TTMP)        ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
+                                QYTMP = QYTMP / (1.0 + VEGPOROS(I,J)*TTMP)  ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
                             END IF
 
                             ! TURBULENCE - Y DIRECTION
@@ -384,10 +384,10 @@ CONTAINS
                         QXM(I,J) = QXTMP + DTDXSQ * EDV(I,J) * (QXL(I,JP2)-2.0*QXL(I,JP1)+QXL(I,J))
 
                         ! CONTINUITY EQUATION - Y DIRECTION
-                        ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)
+                        ETM(I,J) = ETL(I,J) + (-DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
                     ELSE
                         ! INACTIVE POINTS
-                        ETM(I,J) = ETL(I,J) - DTDX*(QYL(I,J+1)-QYL(I,J)) + HDT*QM(I,J)
+                        ETM(I,J) = ETL(I,J) + (-DTDX*(QYL(I,J+1)-QYL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
                         QXM(I,J) = QXL(I,J)
                         QYM(I,J) = QYL(I,J)
                     END IF
@@ -468,9 +468,9 @@ CONTAINS
                             TTMP = DTG * SQRT(QXM(I,J)**2 + QYM(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
 
                             IF(TTMP .LT. 0.3) THEN
-                                QYTMP = QYTMP - TTMP*QYM(I,J)     ! EXPLICIT SCHEME FOR BED FRICTION TERM
+                                QYTMP = QYTMP - VEGPOROS(I,J)*TTMP*QYM(I,J) ! EXPLICIT SCHEME FOR BED FRICTION TERM
                             ELSE
-                                QYTMP = QYTMP / (1.0+TTMP)        ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
+                                QYTMP = QYTMP / (1.0 + VEGPOROS(I,J)*TTMP)  ! SEMI-IMPLICIT SCHEME FOR BED FRICTION TERM
                             END IF
 
                             ! TURBULENCE - Y DIRECTION
@@ -486,7 +486,7 @@ CONTAINS
                         QXTMP = QXTMP + DTDXSQ * EDV(I,J) * (QXM(I,J)-2.0*QXM(I,JM1)+QXM(I,JM2))
 
                         ! CONTINUITY EQUATION - Y DIRECTION
-                        ETTMP = ETL(I,J) - DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)
+                        ETTMP = ETL(I,J) + (-DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)) / VEGPOROS(I,J)
 
                         ! FINAL VALUE = 1/2 * (PREDICTOR + CORRECTOR)
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXTMP )
@@ -494,7 +494,8 @@ CONTAINS
                         ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                     ELSE
                         ! INACTIVE POINTS
-                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J)-DTDX*(QYM(I,J)-QYM(I,J-1))+HDT*QM(I,J) )
+                        ETTMP = ETL(I,J) + (-DTDX*(QYM(I,J)-QYM(I,J-1)) + HDT*QM(I,J)) / VEGPOROS(I,J)
+                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXL(I,J) )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYL(I,J) )
                     END IF
@@ -503,7 +504,7 @@ CONTAINS
         END DO
         !$OMP END PARALLEL DO
 
-        DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM, VEGDRAG )
+        DEALLOCATE( CHZ, EDV, DP, FX, FY, ETM, QXM, QYM, VEGDRAG, VEGPOROS )
 
     END SUBROUTINE MACY
 
