@@ -147,10 +147,10 @@ CONTAINS
         ! THE SUCCESSIVE GRADIENT RATIO AND G
         !$OMP DO PRIVATE(I, J, JM1, JP1, RPLUS, RMINUS, TTMP, DPTMP, CR)
         DO J = 1, JMAX
+            JM1 = J - 1
+            JP1 = J + 1
             DO I = 2, IMAX - 1
                 IF( IACT(I,J) ) THEN
-                    JM1 = J - 1
-                    JP1 = J + 1
                     IF( (J.EQ.1) .OR. (J.EQ.JMAX) ) THEN
                         RPLUS = 1.0
                         RMINUS = 1.0

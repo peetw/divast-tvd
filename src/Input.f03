@@ -309,11 +309,11 @@ CONTAINS
 
         ! DETERMINE IALL, WHICH INCLUDES BOTH INNER DOMAIN AND BOUNDARY
         DO J = 1, JMAX
+            JM1 = MAX(1, J-1)
+            JP1 = MIN(JMAX, J+1)
             DO I = 1, IMAX
                 IM1 = MAX(1, I-1)
-                JM1 = MAX(1, J-1)
                 IP1 = MIN(IMAX, I+1)
-                JP1 = MIN(JMAX, J+1)
                 IF( IWET(I,J) .OR. IWET(IM1,J) .OR. IWET(IP1,J) .OR. IWET(I,JM1) .OR. IWET(I,JP1) )  THEN
                     IALL(I,J) = .TRUE.
                 ELSE
