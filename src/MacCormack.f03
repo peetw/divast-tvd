@@ -90,9 +90,12 @@ CONTAINS
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
+                    ! CONTINUITY EQUATION - X DIRECTION
+                    IP1 = I + 1
+                    ETM(I,J) = ETL(I,J) + (-DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
+
+                    ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
-                        ! ACTIVE POINTS
-                        IP1 = I + 1
                         IP2 = MIN(IMAX, I+2)
                         IF( IACT(IP1,J) .AND. IACT(I-1,J) )  THEN
                             ! ADVECTIVE ACCELERATION - X DIRECTION
@@ -133,12 +136,8 @@ CONTAINS
 
                         ! TURBULENCE - Y DIRECTION
                         QYM(I,J) = QYTMP + DTDXSQ * EDV(I,J) * (QYL(IP2,J)-2.0*QYL(IP1,J)+QYL(I,J))
-
-                        ! CONTINUITY EQUATION - X DIRECTION
-                        ETM(I,J) = ETL(I,J) + (-DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
                     ELSE
                         ! INACTIVE POINTS
-                        ETM(I,J) = ETL(I,J) + (-DTDX*(QXL(I+1,J)-QXL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
                         QXM(I,J) = QXL(I,J)
                         QYM(I,J) = QYL(I,J)
                     END IF
@@ -193,9 +192,12 @@ CONTAINS
         DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
+                    ! CONTINUITY EQUATION - X DIRECTION
+                    IM1 = I - 1
+                    ETTMP = ETL(I,J) + (-DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
+
+                    ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
-                        ! ACTIVE POINTS
-                        IM1 = I - 1
                         IM2 = MAX(1, I-2)
                         IF( IACT(IM1,J) .AND. IACT(I+1,J) )  THEN
                             ! ADVECTIVE ACCELERATION - X DIRECTION
@@ -237,16 +239,13 @@ CONTAINS
                         ! TURBULENCE - Y DIRECTION
                         QYTMP = QYTMP + DTDXSQ * EDV(I,J) * (QYM(I,J)-2.0*QYM(IM1,J)+QYM(IM2,J))
 
-                        ! CONTINUITY EQUATION - X DIRECTION
-                        ETTMP = ETL(I,J) + (-DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
-
                         ! FINAL VALUE = 1/2 * (PREDICTOR + CORRECTOR)
+                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXTMP )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYTMP )
-                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                     ELSE
                         ! INACTIVE POINTS
-                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETL(I,J) + (-DTDX*(QXM(I,J)-QXM(I-1,J)) + HDT*QM(I,J)) / VEGPOROS(I,J) )
+                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXL(I,J) )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYL(I,J) )
                     END IF
@@ -337,12 +336,15 @@ CONTAINS
         !$OMP PARALLEL
         !$OMP DO PRIVATE(I, J, JP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
+            JP1 = J + 1
+            JP2 = MIN(JMAX, J+2)
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
+                    ! CONTINUITY EQUATION - Y DIRECTION
+                    ETM(I,J) = ETL(I,J) + (-DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
+
+                    ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
-                        ! ACTIVE POINTS
-                        JP1 = J + 1
-                        JP2 = MIN(JMAX, J+2)
                         IF( IACT(I,JP1) .AND. IACT(I,J-1) )  THEN
                             ! ADVECTIVE ACCELERATION - Y DIRECTION
                             QYTMP = QYL(I,J) - DTDXBETA*(FY(I,JP1)-FY(I,J))
@@ -382,12 +384,8 @@ CONTAINS
 
                         ! TURBULENCE - X DIRECTION
                         QXM(I,J) = QXTMP + DTDXSQ * EDV(I,J) * (QXL(I,JP2)-2.0*QXL(I,JP1)+QXL(I,J))
-
-                        ! CONTINUITY EQUATION - Y DIRECTION
-                        ETM(I,J) = ETL(I,J) + (-DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
                     ELSE
                         ! INACTIVE POINTS
-                        ETM(I,J) = ETL(I,J) + (-DTDX*(QYL(I,J+1)-QYL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
                         QXM(I,J) = QXL(I,J)
                         QYM(I,J) = QYL(I,J)
                     END IF
@@ -439,12 +437,15 @@ CONTAINS
         ! -------------- CORRECTOR STEP --------------
         !$OMP PARALLEL DO PRIVATE(I, J, JM1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
+            JM1 = J - 1
+            JM2 = MAX(1, J-2)
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
+                    ! CONTINUITY EQUATION - Y DIRECTION
+                    ETTMP = ETL(I,J) + (-DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)) / VEGPOROS(I,J)
+
+                    ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
-                        ! ACTIVE POINTS
-                        JM1 = J - 1
-                        JM2 = MAX(1, J-2)
                         IF( IACT(I,JM1) .AND. IACT(I,J+1) )  THEN
                             ! ADVECTIVE ACCELERATION - Y DIRECTION
                             QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(I,JM1))
@@ -485,16 +486,12 @@ CONTAINS
                         ! TURBULENCE - X DIRECTION
                         QXTMP = QXTMP + DTDXSQ * EDV(I,J) * (QXM(I,J)-2.0*QXM(I,JM1)+QXM(I,JM2))
 
-                        ! CONTINUITY EQUATION - Y DIRECTION
-                        ETTMP = ETL(I,J) + (-DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)) / VEGPOROS(I,J)
-
                         ! FINAL VALUE = 1/2 * (PREDICTOR + CORRECTOR)
+                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXTMP )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYTMP )
-                        ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                     ELSE
                         ! INACTIVE POINTS
-                        ETTMP = ETL(I,J) + (-DTDX*(QYM(I,J)-QYM(I,J-1)) + HDT*QM(I,J)) / VEGPOROS(I,J)
                         ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
                         QXU(I,J) = 0.5 * ( QXM(I,J) + QXL(I,J) )
                         QYU(I,J) = 0.5 * ( QYM(I,J) + QYL(I,J) )
