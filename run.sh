@@ -4,7 +4,7 @@ viewHelp () {
 cat << EOF
 # -----------------------------------------------------------------------------
 # Wrapper script for divast-tvd that handles post-processing such as
-# result compression and syncronisation
+# result compression and syncronization.
 #
 #   Usage:
 #       $0 [OPTIONS] FILES...
@@ -20,8 +20,16 @@ cat << EOF
 EOF
 }
 
+# Default values
+DIR="/home/peet/workspace/divast-tvd"
+BIN="$DIR/bin/divast-tvd"
+OUTDIR="$DIR/out"
+INPDIR="$DIR/out/inp"
+DROPBOX="/home/peet/Dropbox/results"
+STORAGE="/home/peet/workspace/divast-tvd-visualize/Wigborough"
+
 # Process command line options (add : after any option that requires an arg)
-while getopts "o:eh" opt; do
+while getopts ":o:eh" opt; do
 	case $opt in
 		o)
 			STORAGE="$OPTARG"
@@ -54,18 +62,6 @@ if [ "$#" -lt 1 ]; then
 	exit 1
 fi
 
-# Defaults
-if [ ! "$STORAGE" ]; then
-	STORAGE="/home/peet/workspace/divast-tvd-visualize/Wigborough"
-fi
-
-# Main directories
-DIR="/home/peet/workspace/divast-tvd"
-BIN="$DIR/bin/divast-tvd"
-OUTDIR="$DIR/out"
-INPDIR="$DIR/out/inp"
-DROPBOX="/home/peet/Dropbox/results"
-
 # Loop over each input file
 for input in "$@"; do
 	# Run model
@@ -87,7 +83,7 @@ for input in "$@"; do
 	tarfile=$(date +%F_%H.%M)"_${output%_UVE.dat}.tar"
 	tar -cf "$tarfile" "inp/" "$output"
 	archive="${tarfile}.lrz"
-	lrzip -o "$archive" "$tarfile"
+	lrzip -q -o "$archive" "$tarfile"
 
 	# Clean up
 	if [ "$EXPORT" ]; then
