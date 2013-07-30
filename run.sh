@@ -18,6 +18,8 @@ cat << EOF
 #       Each FILE is a divast-tvd input file
 # -----------------------------------------------------------------------------
 EOF
+echo "$1"
+exit 1
 }
 
 # Default values
@@ -28,7 +30,7 @@ INPDIR="$DIR/out/inp"
 DROPBOX="/home/peet/Dropbox/results"
 STORAGE="/home/peet/workspace/divast-tvd-visualize/Wigborough"
 
-# Process command line options (add : after any option that requires an arg)
+# Process command line options
 while getopts ":o:eh" opt; do
 	case $opt in
 		o)
@@ -39,17 +41,12 @@ while getopts ":o:eh" opt; do
 			;;
 		h)
 			viewHelp
-			exit 1
 			;;
 		\?)
-			viewHelp
-			echo "\n  *** Invalid option: -$OPTARG ***\n"
-			exit 1
+			viewHelp "\n  *** Invalid option: -$OPTARG ***\n"
 			;;
 		:)
-			viewHelp
-			echo "\n  *** Option -$OPTARG requires an argument ***\n"
-			exit 1
+			viewHelp "\n  *** Option -$OPTARG requires an argument ***\n"
 			;;
 	esac
 done
@@ -57,9 +54,7 @@ done
 # Remove options from argument list and check for args
 shift $((OPTIND-1))
 if [ "$#" -lt 1 ]; then
-	viewHelp
-	echo "\n  *** Please specify at least one input file ***\n"
-	exit 1
+	viewHelp "\n  *** Please specify at least one input file ***\n"
 fi
 
 # Loop over each input file
@@ -68,7 +63,7 @@ for input in "$@"; do
 	$BIN "$input"
 
 	# Copy input files
-	mkdir -p "$INPDIR" || exit 1
+	mkdir -p "$INPDIR" || viewHelp "\n  *** Could not create directory \"$INPDIR\" ***\n"
 	rm -f "$INPDIR/"*
 	while read line; do
 		line=$(echo "$line" | sed -e "s/'//g")
