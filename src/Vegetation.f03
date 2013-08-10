@@ -71,7 +71,7 @@ CONTAINS
 
                         ! CALCULATE BLOCKAGE EFFECT DUE TO VEGETATION
                         WDAVRG = 0.5 * (WIDTH + WDVAR(N,1))
-                        VEGPOROS(I,J) = MAX(0.0, 1.0 - PI4 * WDAVRG**2 * VEGDEN(N))
+                        VEGPOROS(I,J) = MAX(1.0E-15, 1.0 - PI4 * WDAVRG**2 * VEGDEN(N))
 
                         ! CALCULATE CAUCHY NUMBER
                         VMAG = SQRT(QX(I,J)**2 + QY(I,J)**2) / DP(I,J)

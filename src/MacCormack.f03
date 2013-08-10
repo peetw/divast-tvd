@@ -92,7 +92,7 @@ CONTAINS
                 IF( IWET(I,J) ) THEN
                     ! CONTINUITY EQUATION - X DIRECTION
                     IP1 = I + 1
-                    ETM(I,J) = ETL(I,J) + (-DTDX*(QXL(IP1,J)-QXL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
+                    ETM(I,J) = ETL(I,J) + (HDT*QM(I,J) - DTDX*(QXL(IP1,J)-QXL(I,J))) / VEGPOROS(I,J)
 
                     ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
@@ -194,7 +194,7 @@ CONTAINS
                 IF( IWET(I,J) ) THEN
                     ! CONTINUITY EQUATION - X DIRECTION
                     IM1 = I - 1
-                    ETTMP = ETL(I,J) + (-DTDX*(QXM(I,J)-QXM(IM1,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
+                    ETTMP = ETL(I,J) + (HDT*QM(I,J) - DTDX*(QXM(I,J)-QXM(IM1,J))) / VEGPOROS(I,J)
 
                     ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
@@ -341,7 +341,7 @@ CONTAINS
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
                     ! CONTINUITY EQUATION - Y DIRECTION
-                    ETM(I,J) = ETL(I,J) + (-DTDX*(QYL(I,JP1)-QYL(I,J)) + HDT*QM(I,J)) / VEGPOROS(I,J)
+                    ETM(I,J) = ETL(I,J) + (HDT*QM(I,J) - DTDX*(QYL(I,JP1)-QYL(I,J))) / VEGPOROS(I,J)
 
                     ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
@@ -442,7 +442,7 @@ CONTAINS
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
                     ! CONTINUITY EQUATION - Y DIRECTION
-                    ETTMP = ETL(I,J) + (-DTDX*(QYM(I,J)-QYM(I,JM1)) + HDT*QM(I,J)) / VEGPOROS(I,J)
+                    ETTMP = ETL(I,J) + (HDT*QM(I,J) - DTDX*(QYM(I,J)-QYM(I,JM1))) / VEGPOROS(I,J)
 
                     ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
