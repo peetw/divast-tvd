@@ -30,7 +30,7 @@ CONTAINS
         REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: ETL, QXL, QYL, ETU, QXU, QYU
 
         ! LOCAL VARIABLES
-        INTEGER :: I, J, IM1, IM2, IP1, IP2
+        INTEGER :: I, J, IM1, IP1
         REAL :: TTMP, DTDX, DTDXSQ, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
         ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), VEGPOROS(IMAX,JMAX), &
     &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
@@ -96,8 +96,8 @@ CONTAINS
 
                     ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
-                        IP2 = MIN(IMAX, I+2)
-                        IF( IACT(IP1,J) .AND. IACT(I-1,J) )  THEN
+                        IM1 = I - 1
+                        IF( IACT(IP1,J) .AND. IACT(IM1,J) )  THEN
                             ! ADVECTIVE ACCELERATION - X DIRECTION
                             QXTMP = QXL(I,J) - DTDXBETA*(FX(IP1,J)-FX(I,J))
 
@@ -126,7 +126,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - X DIRECTION
-                            QXM(I,J) = QXTMP + 2.0 * DTDXSQ * EDV(I,J) * (QXL(IP2,J)-2.0*QXL(IP1,J)+QXL(I,J))
+                            QXM(I,J) = QXTMP + 2.0 * DTDXSQ * EDV(I,J) * (QXL(IP1,J)-2.0*QXL(I,J)+QXL(IM1,J))
                         ELSE
                             QXM(I,J) = 0.0
                         END IF
@@ -135,7 +135,7 @@ CONTAINS
                         QYTMP = QYL(I,J) - DTDXBETA * (FY(IP1,J)-FY(I,J))
 
                         ! TURBULENCE - Y DIRECTION
-                        QYM(I,J) = QYTMP + DTDXSQ * EDV(I,J) * (QYL(IP2,J)-2.0*QYL(IP1,J)+QYL(I,J))
+                        QYM(I,J) = QYTMP + DTDXSQ * EDV(I,J) * (QYL(IP1,J)-2.0*QYL(I,J)+QYL(IM1,J))
                     ELSE
                         ! INACTIVE POINTS
                         QXM(I,J) = QXL(I,J)
@@ -198,8 +198,8 @@ CONTAINS
 
                     ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
-                        IM2 = MAX(1, I-2)
-                        IF( IACT(IM1,J) .AND. IACT(I+1,J) )  THEN
+                        IP1 = I + 1
+                        IF( IACT(IM1,J) .AND. IACT(IP1,J) )  THEN
                             ! ADVECTIVE ACCELERATION - X DIRECTION
                             QXTMP = QXL(I,J) - DTDXBETA*(FX(I,J)-FX(IM1,J))
 
@@ -228,7 +228,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - X DIRECTION
-                            QXTMP = QXTMP + 2.0 * DTDXSQ * EDV(I,J) * (QXM(I,J)-2.0*QXM(IM1,J)+QXM(IM2,J))
+                            QXTMP = QXTMP + 2.0 * DTDXSQ * EDV(I,J) * (QXM(IP1,J)-2.0*QXM(I,J)+QXM(IM1,J))
                         ELSE
                             QXTMP = 0.0
                         END IF
@@ -237,7 +237,7 @@ CONTAINS
                         QYTMP = QYL(I,J) - DTDXBETA * (FY(I,J)-FY(IM1,J))
 
                         ! TURBULENCE - Y DIRECTION
-                        QYTMP = QYTMP + DTDXSQ * EDV(I,J) * (QYM(I,J)-2.0*QYM(IM1,J)+QYM(IM2,J))
+                        QYTMP = QYTMP + DTDXSQ * EDV(I,J) * (QYM(IP1,J)-2.0*QYM(I,J)+QYM(IM1,J))
 
                         ! FINAL VALUE = 1/2 * (PREDICTOR + CORRECTOR)
                         ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
@@ -278,7 +278,7 @@ CONTAINS
         REAL, DIMENSION(IMAX,JMAX), INTENT(INOUT) :: ETL, QXL, QYL, ETU, QXU, QYU
 
         ! LOCAL VARIABLES
-        INTEGER :: I, J, JM1, JM2, JP1, JP2
+        INTEGER :: I, J, JM1, JP1
         REAL :: TTMP, DTDX, DTDXSQ, HDT, HDTDXG, DTDXBETA, DTG, DTCORI, QXTMP, QYTMP, ETTMP
         ALLOCATE( DP(IMAX,JMAX), CHZ(IMAX,JMAX), EDV(IMAX,JMAX), VEGDRAG(IMAX,JMAX), VEGPOROS(IMAX,JMAX), &
     &             FX(IMAX,JMAX), FY(IMAX,JMAX), ETM(IMAX,JMAX), QXM(IMAX,JMAX), QYM(IMAX,JMAX) )
@@ -336,8 +336,8 @@ CONTAINS
         !$OMP PARALLEL
         !$OMP DO PRIVATE(I, J, JP1, TTMP, QXTMP, QYTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
+            JM1 = J - 1
             JP1 = J + 1
-            JP2 = MIN(JMAX, J+2)
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
                     ! CONTINUITY EQUATION - Y DIRECTION
@@ -345,7 +345,7 @@ CONTAINS
 
                     ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
-                        IF( IACT(I,JP1) .AND. IACT(I,J-1) )  THEN
+                        IF( IACT(I,JP1) .AND. IACT(I,JM1) )  THEN
                             ! ADVECTIVE ACCELERATION - Y DIRECTION
                             QYTMP = QYL(I,J) - DTDXBETA*(FY(I,JP1)-FY(I,J))
 
@@ -374,7 +374,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - Y DIRECTION
-                            QYM(I,J) = QYTMP + 2.0 * DTDXSQ * EDV(I,J) * (QYL(I,JP2)-2.0*QYL(I,JP1)+QYL(I,J))
+                            QYM(I,J) = QYTMP + 2.0 * DTDXSQ * EDV(I,J) * (QYL(I,JP1)-2.0*QYL(I,J)+QYL(I,JM1))
                         ELSE
                             QYM(I,J) = 0.0
                         END IF
@@ -383,7 +383,7 @@ CONTAINS
                         QXTMP = QXL(I,J) - DTDXBETA * (FX(I,JP1)-FX(I,J))
 
                         ! TURBULENCE - X DIRECTION
-                        QXM(I,J) = QXTMP + DTDXSQ * EDV(I,J) * (QXL(I,JP2)-2.0*QXL(I,JP1)+QXL(I,J))
+                        QXM(I,J) = QXTMP + DTDXSQ * EDV(I,J) * (QXL(I,JP1)-2.0*QXL(I,J)+QXL(I,JM1))
                     ELSE
                         ! INACTIVE POINTS
                         QXM(I,J) = QXL(I,J)
@@ -438,7 +438,7 @@ CONTAINS
         !$OMP PARALLEL DO PRIVATE(I, J, JM1, TTMP, QXTMP, QYTMP, ETTMP) SCHEDULE(DYNAMIC, 10)
         DO J = 2, JMAX - 1
             JM1 = J - 1
-            JM2 = MAX(1, J-2)
+            JP1 = J + 1
             DO I = 2, IMAX - 1
                 IF( IWET(I,J) ) THEN
                     ! CONTINUITY EQUATION - Y DIRECTION
@@ -446,7 +446,7 @@ CONTAINS
 
                     ! ACTIVE POINTS
                     IF( IACT(I,J) ) THEN
-                        IF( IACT(I,JM1) .AND. IACT(I,J+1) )  THEN
+                        IF( IACT(I,JM1) .AND. IACT(I,JP1) )  THEN
                             ! ADVECTIVE ACCELERATION - Y DIRECTION
                             QYTMP = QYL(I,J) - DTDXBETA*(FY(I,J)-FY(I,JM1))
 
@@ -475,7 +475,7 @@ CONTAINS
                             END IF
 
                             ! TURBULENCE - Y DIRECTION
-                            QYTMP = QYTMP + 2.0 * DTDXSQ * EDV(I,J) * (QYM(I,J)-2.0*QYM(I,JM1)+QYM(I,JM2))
+                            QYTMP = QYTMP + 2.0 * DTDXSQ * EDV(I,J) * (QYM(I,JP1)-2.0*QYM(I,J)+QYM(I,JM1))
                         ELSE
                             QYTMP = 0.0
                         END IF
@@ -484,7 +484,7 @@ CONTAINS
                         QXTMP = QXL(I,J) - DTDXBETA * (FX(I,J)-FX(I,JM1))
 
                         ! TURBULENCE - X DIRECTION
-                        QXTMP = QXTMP + DTDXSQ * EDV(I,J) * (QXM(I,J)-2.0*QXM(I,JM1)+QXM(I,JM2))
+                        QXTMP = QXTMP + DTDXSQ * EDV(I,J) * (QXM(I,JP1)-2.0*QXM(I,J)+QXM(I,JM1))
 
                         ! FINAL VALUE = 1/2 * (PREDICTOR + CORRECTOR)
                         ETU(I,J) = 0.5 * ( ETM(I,J) + ETTMP )
