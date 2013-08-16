@@ -30,6 +30,8 @@ FFLAGS := -c -O3 -J $(MODDIR) -std=f2003 -pedantic-errors -Wall -Wextra -Warray-
 LDFLAGS = -fopenmp
 LDLIBS =
 
+# NON-FILE TARGETS
+.PHONY: all debug profile serial precise doc clean
 
 # DEFAULT TARGET
 all: $(MKDIR) $(BIN)
