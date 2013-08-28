@@ -18,7 +18,7 @@ cat << EOF
 #       Each FILE is a divast-tvd input file
 # -----------------------------------------------------------------------------
 EOF
-echo "$1"
+[ "$1" ] && echo "\n  *** $1 ***\n"
 exit 1
 }
 
@@ -43,10 +43,10 @@ while getopts ":o:eh" opt; do
 			viewHelp
 			;;
 		\?)
-			viewHelp "\n  *** Invalid option: -$OPTARG ***\n"
+			viewHelp "Invalid option: -$OPTARG"
 			;;
 		:)
-			viewHelp "\n  *** Option -$OPTARG requires an argument ***\n"
+			viewHelp "Option -$OPTARG requires an argument"
 			;;
 	esac
 done
@@ -54,7 +54,7 @@ done
 # Remove options from argument list and check for args
 shift $((OPTIND-1))
 if [ "$#" -lt 1 ]; then
-	viewHelp "\n  *** Please specify at least one input file ***\n"
+	viewHelp "Please specify at least one input file"
 fi
 
 # Loop over each input file
@@ -63,7 +63,7 @@ for input in "$@"; do
 	$BIN "$input"
 
 	# Copy input files
-	mkdir -p "$INPDIR" || viewHelp "\n  *** Could not create directory \"$INPDIR\" ***\n"
+	mkdir -p "$INPDIR" || viewHelp "Could not create directory \"$INPDIR\""
 	rm -f "$INPDIR/"*
 	while read line; do
 		line=$(echo "$line" | sed -e "s/'//g")
@@ -86,5 +86,6 @@ for input in "$@"; do
 	fi
 	mv "$archive" "$STORAGE"
 	rm "$tarfile" "$output"
+	[ "$INPDIR" ] && [ "$INPDIR" != "/" ] && rm -rf "$INPDIR"
 	cd "$DIR"
 done
