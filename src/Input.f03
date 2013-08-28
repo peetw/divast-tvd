@@ -21,8 +21,10 @@ CONTAINS
         OPEN(INUNIT, FILE=INFILE, STATUS='OLD', IOSTAT=IERR)
 
         IF( IERR .NE. 0 ) THEN
-            WRITE(*,*) INFILE, ' DOES NOT EXIST!'
+            WRITE(*,'(/1X,A,A,A/)') 'INPUT FILE: ', TRIM(INFILE), ' DOES NOT EXIST!'
             STOP
+        ELSE
+            WRITE(*,'(/1X,A,A)') 'RUNNING DIVAST-TVD FOR: ', TRIM(INFILE)
         END IF
 
         ! READ IN FILENAMES AND OPEN THEM FOR READING
