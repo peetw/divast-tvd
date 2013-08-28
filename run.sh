@@ -60,32 +60,38 @@ fi
 # Loop over each input file
 for input in "$@"; do
 	# Run model
-	$BIN "$input"
+	$BIN "$input" || FAIL=1
 
-	# Copy input files
-	mkdir -p "$INPDIR" || viewHelp "Could not create directory \"$INPDIR\""
-	rm -f "$INPDIR/"*
-	while read line; do
-		line=$(echo "$line" | sed -e "s/'//g")
-		cp "$line" "$INPDIR"
-	done < "$input"
+	# Post process if successful
+	if [ ! "$FAIL" ]; then
+		# Copy input files
+		mkdir -p "$INPDIR" || viewHelp "Could not create directory \"$INPDIR\""
+		rm -f "$INPDIR/"*
+		while read line; do
+			line=$(echo "$line" | sed -e "s/'//g")
+			cp "$line" "$INPDIR"
+		done < "$input"
 
-	# Get output filename
-	output=$(basename "$input" | sed 's/\.dat/_UVE&/')
+		# Get output filename
+		output=$(basename "$input" | sed 's/\.dat/_UVE&/')
 
-	# Compress data
-	cd "$OUTDIR"
-	tarfile=$(date +%F_%H.%M)"_${output%_UVE.dat}.tar"
-	tar -cf "$tarfile" "inp/" "$output"
-	archive="${tarfile}.lrz"
-	lrzip -q -o "$archive" "$tarfile"
+		# Compress data
+		cd "$OUTDIR"
+		tarfile=$(date +%F_%H.%M)"_${output%_UVE.dat}.tar"
+		tar -cf "$tarfile" "inp/" "$output"
+		archive="${tarfile}.lrz"
+		lrzip -q -o "$archive" "$tarfile"
 
-	# Clean up
-	if [ "$EXPORT" ]; then
-		cp "$archive" "$DROPBOX"
+		# Clean up
+		if [ "$EXPORT" ]; then
+			cp "$archive" "$DROPBOX"
+		fi
+		mv "$archive" "$STORAGE"
+		rm "$tarfile" "$output"
+		[ "$INPDIR" ] && [ "$INPDIR" != "/" ] && rm -rf "$INPDIR"
+		cd "$DIR"
 	fi
-	mv "$archive" "$STORAGE"
-	rm "$tarfile" "$output"
-	[ "$INPDIR" ] && [ "$INPDIR" != "/" ] && rm -rf "$INPDIR"
-	cd "$DIR"
+
+	# Reset failure flag
+	FAIL=""
 done
