@@ -5,6 +5,8 @@
 *.bak
 *.dat
 *.log
+*.png
+*.tif*
 *.tmp
 callgrind.*
 epik_*
