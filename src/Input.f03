@@ -21,7 +21,7 @@ CONTAINS
         OPEN(INUNIT, FILE=INFILE, STATUS='OLD', IOSTAT=IERR)
 
         IF( IERR .NE. 0 ) THEN
-            WRITE(*,'(/1X,A,A,A/)') 'INPUT FILE: ', TRIM(INFILE), ' DOES NOT EXIST!'
+            WRITE(*,'(/1X,A,A/,A/)') 'INPUT FILE: ', TRIM(INFILE), ' DOES NOT EXIST!'
             STOP 1
         ELSE
             WRITE(*,'(/1X,A,A)') 'RUNNING DIVAST-TVD FOR: ', TRIM(INFILE)
@@ -34,7 +34,7 @@ CONTAINS
             OPEN(UNIT=FLUNIT(I), FILE=FILENAME, STATUS='OLD', IOSTAT=IERR)
 
             IF( IERR .NE. 0 ) THEN
-                WRITE(*,'(/1X,A/)') FILENAME,' DOES NOT EXIST!'
+                WRITE(*,'(/1X,A,A/,A/)') 'INPUT FILE: ', TRIM(FILENAME), ' DOES NOT EXIST!'
                 STOP 1
             END IF
         END DO
