@@ -60,7 +60,7 @@ fi
 # Loop over each input file
 for input in "$@"; do
 	# Run model
-	$BIN "$input" || FAIL=1
+	$BIN "$input" || FAIL=1 && echo "ERROR: divast-tvd FAILED TO RUN $input"
 
 	# Post process if successful
 	if [ ! "$FAIL" ]; then
@@ -73,12 +73,14 @@ for input in "$@"; do
 		done < "$input"
 
 		# Get output filename
-		output=$(basename "$input" | sed 's/\.dat/_UVE&/')
+		name=$(basename "$input" | sed 's/\.dat//')
+		output_domain="${name}_UVE.dat"
+		output_monitor="${name}_LST.dat"
 
 		# Compress data
 		cd "$OUTDIR"
-		tarfile=$(date +%F_%H.%M)"_${output%_UVE.dat}.tar"
-		tar -cf "$tarfile" "inp/" "$output"
+		tarfile=$(date +%F_%H.%M)"_${name}.tar"
+		tar -cf "$tarfile" "inp/" "$output_domain" "$output_monitor"
 		archive="${tarfile}.lrz"
 		lrzip -q -o "$archive" "$tarfile"
 
@@ -87,7 +89,7 @@ for input in "$@"; do
 			cp "$archive" "$DROPBOX"
 		fi
 		mv "$archive" "$STORAGE"
-		rm "$tarfile" "$output"
+		rm "$tarfile" "$output_domain" "$output_monitor"
 		[ "$INPDIR" ] && [ "$INPDIR" != "/" ] && rm -rf "$INPDIR"
 		cd "$DIR"
 	fi
