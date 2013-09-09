@@ -60,7 +60,7 @@ fi
 # Loop over each input file
 for input in "$@"; do
 	# Run model
-	$BIN "$input" || FAIL=1 && echo "ERROR: divast-tvd FAILED TO RUN $input"
+	$BIN "$input" || FAIL=1
 
 	# Post process if successful
 	if [ ! "$FAIL" ]; then
@@ -72,7 +72,7 @@ for input in "$@"; do
 			cp "$line" "$INPDIR"
 		done < "$input"
 
-		# Get output filename
+		# Get output filenames
 		name=$(basename "$input" | sed 's/\.dat//')
 		output_domain="${name}_UVE.dat"
 		output_monitor="${name}_LST.dat"
@@ -92,6 +92,8 @@ for input in "$@"; do
 		rm "$tarfile" "$output_domain" "$output_monitor"
 		[ "$INPDIR" ] && [ "$INPDIR" != "/" ] && rm -rf "$INPDIR"
 		cd "$DIR"
+	else
+		echo "ERROR: divast-tvd FAILED TO RUN $input"
 	fi
 
 	# Reset failure flag
