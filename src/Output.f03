@@ -46,15 +46,15 @@ CONTAINS
 
 
     ! OUTPUT DATA FOR WHOLE DOMAIN
-    SUBROUTINE OUTPUT_DOMAIN( INFILE, IMAX, JMAX, TIME, DX, DPMIN, IWET, H, ETU, QXU, QYU, TAUX, TAUY )
+    SUBROUTINE OUTPUT_DOMAIN( INFILE, IMAX, JMAX, TIME, DX, DPMIN, IVEG, H, ETU, QXU, QYU, TAUX, TAUY )
 
         IMPLICIT NONE
 
         ! INPUT VARIABLES
         CHARACTER(*), INTENT(IN) :: INFILE
         INTEGER, INTENT(IN) :: IMAX, JMAX
-        LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET
         REAL, INTENT(IN) :: TIME, DX, DPMIN
+        INTEGER, DIMENSION(IMAX,JMAX), INTENT(IN) :: IVEG
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: H, ETU, QXU, QYU, TAUX, TAUY
 
         ! LOCAL VARIABLES
@@ -86,11 +86,11 @@ CONTAINS
         WRITE(DOMUNIT,'(A,ES11.4,A,2(I8,A))') ' TIME: ', TIME, ' sec  TIME STEP: ', NUMTSTEP, &
     &                                         '  DURATION: ', MSEC_STOP-MSEC_START, ' msec'
         WRITE(DOMUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX, '  DPMIN: ', DPMIN
-        WRITE(DOMUNIT,*) 'VARIABLES: X (m), Y (m), H (m), E (m), QX (m2/s), QY (m2/s), TX (N/m2), TY (N/m2), IWET'
+        WRITE(DOMUNIT,*) 'VARIABLES: X (m), Y (m), H (m), E (m), QX (m2/s), QY (m2/s), TX (N/m2), TY (N/m2), IVEG'
         DO J = 1, JMAX
             DO I = 1, IMAX
-                WRITE(DOMUNIT,'(8(ES11.4,1X),L2)') (I-1)*DX, (J-1)*DX, H(I,J), ETU(I,J), &
-    &                                              QXU(I,J), QYU(I,J), TAUX(I,J), TAUY(I,J), IWET(I,J)
+                WRITE(DOMUNIT,'(8(ES11.4,1X),I2)') (I-1)*DX, (J-1)*DX, H(I,J), ETU(I,J), &
+    &                                              QXU(I,J), QYU(I,J), TAUX(I,J), TAUY(I,J), IVEG(I,J)
             END DO
             WRITE(DOMUNIT,*)
         END DO
@@ -100,14 +100,14 @@ CONTAINS
 
 
     ! OUTPUT MAXIMUM VALUES OVER SIMULATION DURATION
-    SUBROUTINE OUTPUT_MAXVALS( IMAX, JMAX, DX, DPMIN, IWET, H, ETMAX, UVMAX, TAUMAX )
+    SUBROUTINE OUTPUT_MAXVALS( IMAX, JMAX, DX, DPMIN, IVEG, H, ETMAX, UVMAX, TAUMAX )
 
         IMPLICIT NONE
 
         ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: IMAX, JMAX
-        LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET
         REAL, INTENT(IN) :: DX, DPMIN
+        INTEGER, DIMENSION(IMAX,JMAX), INTENT(IN) :: IVEG
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: H, ETMAX, UVMAX, TAUMAX
 
         ! LOCAL VARIABLES
@@ -116,10 +116,10 @@ CONTAINS
         ! OUTPUT MAX ELEVATION, VELOCITY AND BED SHEAR STRESS DATA
         WRITE(DOMUNIT,*) 'MAX VALUES DURING SIMULATION'
         WRITE(DOMUNIT,*) 'IMAX: ', IMAX, '  JMAX: ', JMAX, '  DX: ', DX, '  DPMIN: ', DPMIN
-        WRITE(DOMUNIT,*) 'VARIABLES: X (m), Y (m), H (m), E (m), VMAG (m/s), TMAG (N/m2), IWET'
+        WRITE(DOMUNIT,*) 'VARIABLES: X (m), Y (m), H (m), E (m), VMAG (m/s), TMAG (N/m2), IVEG'
         DO J = 1, JMAX
             DO I = 1, IMAX
-                WRITE(DOMUNIT,'(6(ES11.4,1X),L2)') (I-1)*DX, (J-1)*DX, H(I,J), ETMAX(I,J), UVMAX(I,J), TAUMAX(I,J), IWET(I,J)
+                WRITE(DOMUNIT,'(6(ES11.4,1X),I2)') (I-1)*DX, (J-1)*DX, H(I,J), ETMAX(I,J), UVMAX(I,J), TAUMAX(I,J), IVEG(I,J)
             END DO
             WRITE(DOMUNIT,*)
         END DO
