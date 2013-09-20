@@ -39,12 +39,12 @@ CONTAINS
             END IF
         END DO
 
-        ! GET INPUT FILE BASENAME
+        ! GET BASENAME FOR INPUT FILE
         N = LEN_TRIM(INFILE)
         IF( N .GT. 4 ) THEN
             IF( INFILE((N-3):(N-3)) .EQ. '.' ) THEN
                 INFILE = INFILE(:N-4)
-                N = INDEX(INFILE, '/', .TRUE.)
+                N = INDEX(INFILE, '/') + 1
                 INFILE = INFILE(N:)
             END IF
         END IF
