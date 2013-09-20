@@ -57,6 +57,9 @@ if [ "$#" -lt 1 ]; then
 	viewHelp "Please specify at least one input file"
 fi
 
+# Ensure output directory exists
+mkdir -p "$OUTDIR"
+
 # Loop over each input file
 for input in "$@"; do
 	# Run model
