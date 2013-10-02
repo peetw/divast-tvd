@@ -19,6 +19,7 @@ CONTAINS
         ! LOCAL VARIABLES
         INTEGER :: I, J
         REAL :: RE, TTMP, CHZTMP, CHZOLD
+        REAL, PARAMETER :: CPARAM = 2.0 * SQRT(8.0 * 9.81)
 
         ! =========================================
         ! See pages 44-45 of ENT722 Section 1 notes
@@ -43,7 +44,7 @@ CONTAINS
             END DO
             END DO
         ELSE IF( NFLCHZ .EQ. 3 ) THEN
-            ! COLEBROOK-WHITE FORMULA (Transitional flow, i.e. Re ~ 500-5000)
+            ! COLEBROOK-WHITE FORMULA (Transitional flow, i.e. Re ~ 500-2000)
             !$OMP PARALLEL DO PRIVATE(I, J, RE, TTMP, CHZTMP, CHZOLD) SCHEDULE(DYNAMIC, 10)
             DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
@@ -52,13 +53,13 @@ CONTAINS
                     RE = 4.0 * SQRT(QX(I,J)**2 + QY(I,J)**2) / 1.30E-6
                     RE = MERGE(500.0, RE, RE .LT. 500.0)
 
-                    TTMP = VARCHZ(I,J) / (12.0*DP(I,J))                 ! VARCHZ = k = roughness height
-                    CHZOLD = -18.0 * LOG10(TTMP)                        ! C = -18*log10(k/12DP)
-                    CHZTMP = -18.0 * LOG10(TTMP + 5.0*CHZOLD/(RE*18.0)) ! C = -18*log10(k/12DP + 5C/18Re)
+                    TTMP = VARCHZ(I,J) / (12.0*DP(I,J))                     ! VARCHZ = k = roughness height
+                    CHZOLD = -CPARAM * LOG10(TTMP)                          ! C = -18*log10(k/12DP)
+                    CHZTMP = -CPARAM * LOG10(TTMP + 5.0*CHZOLD/(RE*CPARAM)) ! C = -18*log10(k/12DP + 5C/18Re)
 
                     DO WHILE( ABS(CHZTMP-CHZOLD) .GT. 0.5 )
                         CHZOLD = CHZTMP
-                        CHZTMP = -18.0 * LOG10(TTMP + 5.0*CHZOLD/(RE*18.0))
+                        CHZTMP = -CPARAM * LOG10(TTMP + 5.0*CHZOLD/(RE*CPARAM))
                     END DO
                     CHZ(I,J) = CHZTMP
                 END IF
@@ -72,7 +73,7 @@ CONTAINS
             DO J = 2, JMAX - 1
             DO I = 2, IMAX - 1
                 IF( IACT(I,J) ) THEN  ! varchz = k = roughness height
-                    CHZ(I,J) = -18.0 * LOG10( VARCHZ(I,J) / ( 12.0*DP(I,J) ) )  ! C = -18*log10(k/12DP)
+                    CHZ(I,J) = -CPARAM * LOG10(VARCHZ(I,J) / (12.0*DP(I,J)))  ! C = -18*log10(k/12DP)
                     ! IMPORTANT: DP > k/12 otherwise C will be negative (applies to NFL3 as well)
                 END IF
             END DO
