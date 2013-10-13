@@ -13,6 +13,8 @@ cat << EOF
 #       -o [DIR]  Move compressed data to DIR (default:
 #                   ~/workspace/divast-tvd-visualize/Wigborough)
 #       -e        Copy compressed data to Dropbox
+#       -s        Put PC into sleep mode once complete
+#       -f        Put PC into hibernate mode once complete
 #
 #   Where:
 #       Each FILE is a divast-tvd input file
@@ -31,13 +33,19 @@ DROPBOX="/home/peet/Dropbox/results"
 STORAGE="/home/peet/workspace/divast-tvd-visualize/Wigborough"
 
 # Process command line options
-while getopts ":o:eh" opt; do
+while getopts ":o:esfh" opt; do
 	case $opt in
 		o)
 			STORAGE="$OPTARG"
 			;;
 		e)
 			EXPORT=1
+			;;
+		s)
+			SLEEP=1
+			;;
+		f)
+			HIBERNATE=1
 			;;
 		h)
 			viewHelp
@@ -96,9 +104,16 @@ for input in "$@"; do
 		[ "$INPDIR" ] && [ "$INPDIR" != "/" ] && rm -rf "$INPDIR"
 		cd "$DIR"
 	else
-		echo "ERROR: divast-tvd FAILED TO RUN $input"
+		echo "ERROR ("$(date +%F_%H.%M)"): divast-tvd FAILED TO RUN $input"
 	fi
 
 	# Reset failure flag
 	FAIL=""
 done
+
+# Put PC into sleep mode
+if [ "$SLEEP" ]; then
+	sudo pm-suspend
+elif [ "$HIBERNATE" ]; then
+	sudo pm-hibernate
+fi
