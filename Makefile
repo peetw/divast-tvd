@@ -18,8 +18,9 @@ FOBJ := $(patsubst %.f03,%.o,$(subst $(SRCDIR),$(OBJDIR),$(FSRC)))
 # Dependency file
 DEP = .depend
 
-# Doxygen config file
-DOXYSRC = .doxyfile
+# Doxygen config and output files
+DOXY_SRC = .doxyfile
+DOXY_HTML := $(DOCDIR)/html/index.html
 
 # Compiler options
 FC = gfortran
@@ -31,7 +32,7 @@ LDFLAGS = -fopenmp
 LDLIBS =
 
 # NON-FILE TARGETS
-.PHONY: all debug profile serial precise doc clean
+.PHONY: all debug doc profile serial precise clean
 
 # DEFAULT TARGET
 all: $(MKDIR) $(BIN)
@@ -55,10 +56,12 @@ precise: FFLAGS += -fdefault-real-8
 precise: all
 
 # DOXYGEN TARGET
-doc: $(FSRC) $(DOXYSRC)
-	mkdir -p $(DOCDIR)
-	doxygen $(DOXYSRC)
+doc: $(DOXY_HTML)
 
+# CREATE DOXYGEN DOCS
+$(DOXY_HTML): $(CPP_SRC) $(DOXY_SRC)
+	mkdir -p $(DOCDIR)
+	doxygen $(DOXY_SRC)
 
 # CREATE DIRS
 $(MKDIR):
@@ -81,7 +84,7 @@ $(DEP): $(FSRC)
 $(OBJDIR)/%.o: $(SRCDIR)/%.f03
 	$(FC) $(FFLAGS) $< -o $@
 
-# Clean project
+# CLEAN PROJECT
 clean:
 	$(RM) $(BIN)
 	$(RM) $(DEP)
