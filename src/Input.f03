@@ -57,15 +57,15 @@ CONTAINS
 
     ! READ IN CONTROL PARAMETERS
     SUBROUTINE READ_PARAMS( IMAX, JMAX, NFLTVD, NFLALT, NFLCHZ, NFLEDV, &
-    &                       DPMIN, PRESES, SSLOPE, TIMESM, TPRINT, &
-    &                       DTMIN, DTMAX, CRANT, DX, ANGLAT, BETA, EDCOEF )
+    &                       DPMIN, TIMESM, TPRINT, DTMIN, DTMAX, &
+    &                       CRANT, DX, ANGLAT, BETA, EDCOEF )
 
         IMPLICIT NONE
 
         ! OUTPUT VARIABLES
         INTEGER, INTENT(OUT) :: IMAX, JMAX, NFLTVD, NFLALT, NFLCHZ, NFLEDV
-        REAL, INTENT(OUT) :: DPMIN, PRESES, SSLOPE, TIMESM, TPRINT, &
-    &                        DTMIN, DTMAX, CRANT, DX, ANGLAT, BETA, EDCOEF
+        REAL, INTENT(OUT) :: DPMIN, TIMESM, TPRINT, DTMIN, DTMAX, &
+    &                        CRANT, DX, ANGLAT, BETA, EDCOEF
 
         ! LOCAL VARIABLES
         INTEGER :: FL
@@ -75,8 +75,8 @@ CONTAINS
 
         READ(FL,'(A)')
         READ(FL,'(5(10X,I10/),10X,I10)') IMAX, JMAX, NFLTVD, NFLALT, NFLCHZ, NFLEDV
-        READ(FL,'(11(10X,F10.5/),10X,F10.5)') DPMIN, PRESES, SSLOPE, TIMESM, TPRINT, &
-    &                                         DTMIN, DTMAX, CRANT, DX, ANGLAT, BETA, EDCOEF
+        READ(FL,'(9(10X,F10.5/),10X,F10.5)') DPMIN, TIMESM, TPRINT, DTMIN, DTMAX, &
+    &                                         CRANT, DX, ANGLAT, BETA, EDCOEF
 
         ! CLOSE FILE
         CLOSE(FL)

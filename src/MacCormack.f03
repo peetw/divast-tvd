@@ -16,14 +16,14 @@ CONTAINS
     !   STANDARD MACCORMACK SCHEME IN X DIRECTION
     !
     ! ------------------------------------------------------------------------------
-    SUBROUTINE MACX( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
+    SUBROUTINE MACX( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, DT, DX, CORI, BETA, EDCOEF, &
     &                IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
         IMPLICIT NONE
 
         ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
-        REAL, INTENT(IN) :: DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF
+        REAL, INTENT(IN) :: DPMIN, DT, DX, CORI, BETA, EDCOEF
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET, IALL
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: VARCHZ, QM, H
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(INOUT) :: IACT
@@ -108,13 +108,7 @@ CONTAINS
                             QXTMP = QXTMP - DT*VEGDRAG(I,J)
 
                             ! PRESSURE GRADIENT (WATER SLOPE) - X DIRECTION
-                            TTMP = ETL(IP1,J) - ETL(I,J)
-
-                            IF( (DP(I,J).LT.PRESES .OR. DP(IP1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
-                                QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IP1,J))*SIGN(DET,TTMP)
-                            ELSE
-                                QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IP1,J))*TTMP
-                            END IF
+                            QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IP1,J))*(ETL(IP1,J)-ETL(I,J))
 
                             ! BED FRICTION - X DIRECTION
                             TTMP = DTG * SQRT(QXL(I,J)**2 + QYL(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
@@ -210,13 +204,7 @@ CONTAINS
                             QXTMP = QXTMP - DT*VEGDRAG(I,J)
 
                             ! PRESSURE GRADIENT (WATER SLOPE) - X DIRECTION
-                            TTMP = ETM(I,J) - ETM(IM1,J)
-
-                            IF( (DP(I,J).LT.PRESES .OR. DP(IM1,J).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
-                                QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IM1,J))*SIGN(DET,TTMP)
-                            ELSE
-                                QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IM1,J))*TTMP
-                            END IF
+                            QXTMP = QXTMP - HDTDXG*(DP(I,J)+DP(IM1,J))*(ETM(I,J)-ETM(IM1,J))
 
                             ! BED FRICTION - X DIRECTION
                             TTMP = DTG * SQRT(QXM(I,J)**2 + QYM(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
@@ -264,14 +252,14 @@ CONTAINS
     !   STANDARD MACCORMACK SCHEME IN Y DIRECTION
     !
     ! ------------------------------------------------------------------------------
-    SUBROUTINE MACY( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF, &
+    SUBROUTINE MACY( IMAX, JMAX, NFLCHZ, NFLEDV, DPMIN, DT, DX, CORI, BETA, EDCOEF, &
     &                IWET, IALL, IACT, VARCHZ, QM, H, ETL, QXL, QYL, ETU, QXU, QYU )
 
         IMPLICIT NONE
 
         ! INPUT VARIABLES
         INTEGER, INTENT(IN) :: IMAX, JMAX, NFLCHZ, NFLEDV
-        REAL, INTENT(IN) :: DPMIN, PRESES, DET, DT, DX, CORI, BETA, EDCOEF
+        REAL, INTENT(IN) :: DPMIN, DT, DX, CORI, BETA, EDCOEF
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(IN) :: IWET, IALL
         REAL, DIMENSION(IMAX,JMAX), INTENT(IN) :: VARCHZ, QM, H
         LOGICAL(1), DIMENSION(IMAX,JMAX), INTENT(INOUT) :: IACT
@@ -356,13 +344,7 @@ CONTAINS
                             QYTMP = QYTMP - DT*VEGDRAG(I,J)
 
                             ! PRESSURE GRADIENT (WATER SLOPE) - Y DIRECTION
-                            TTMP = ETL(I,JP1) - ETL(I,J)
-
-                            IF( (DP(I,J).LT.PRESES .OR. DP(I,JP1).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
-                                QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JP1))*SIGN(DET,TTMP)
-                            ELSE
-                                QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JP1))*TTMP
-                            END IF
+                            QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JP1))*(ETL(I,JP1)-ETL(I,J))
 
                             ! BED FRICTION - Y DIRECTION
                             TTMP = DTG * SQRT(QXL(I,J)**2 + QYL(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
@@ -457,13 +439,7 @@ CONTAINS
                             QYTMP = QYTMP - DT*VEGDRAG(I,J)
 
                             ! PRESSURE GRADIENT (WATER SLOPE) - Y DIRECTION
-                            TTMP = ETM(I,J) - ETM(I,JM1)
-
-                            IF( (DP(I,J).LT.PRESES .OR. DP(I,JM1).LT.PRESES) .AND. ABS(TTMP).GT.DET ) THEN
-                                QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JM1))*SIGN(DET,TTMP)
-                            ELSE
-                                QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JM1))*TTMP
-                            END IF
+                            QYTMP = QYTMP - HDTDXG*(DP(I,J)+DP(I,JM1))*(ETM(I,J)-ETM(I,JM1))
 
                             ! BED FRICTION - Y DIRECTION
                             TTMP = DTG * SQRT(QXM(I,J)**2 + QYM(I,J)**2) / (DP(I,J) * CHZ(I,J))**2
