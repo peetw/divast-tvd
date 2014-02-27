@@ -59,7 +59,7 @@ precise: all
 doc: $(DOXY_HTML)
 
 # CREATE DOXYGEN DOCS
-$(DOXY_HTML): $(CPP_SRC) $(DOXY_SRC)
+$(DOXY_HTML): $(FSRC) $(DOXY_SRC)
 	mkdir -p $(DOCDIR)
 	doxygen $(DOXY_SRC)
 
