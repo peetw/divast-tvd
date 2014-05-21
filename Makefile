@@ -39,7 +39,9 @@ all: $(MKDIR) $(BIN)
 
 # DEBUG TARGET
 debug: FFLAGS := -g $(filter-out -O%, $(FFLAGS))
+debug: FFLAGS := $(filter-out -fopenmp, $(FFLAGS))
 debug: LDFLAGS := -g $(filter-out -O%, $(LDFLAGS))
+debug: LDFLAGS := $(filter-out -fopenmp, $(LDFLAGS))
 debug: all
 
 # PROFILING TARGET
